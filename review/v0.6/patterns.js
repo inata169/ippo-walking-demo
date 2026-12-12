@@ -1,4 +1,4 @@
-import { observationsOf } from './observations.js?v=0.6.3';
+import { observationsOf } from './observations.js?v=0.6.4';
 // Add a feature here, then implement its pose contribution in gait.js.
 // Coefficients are illustrative engineering values, not clinical measurements.
 export const FEATURES = [

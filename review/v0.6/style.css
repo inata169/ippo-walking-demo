@@ -745,3 +745,59 @@ body.right :is(#quick-compare, #event-label) {
     max-width: 115px;
   }
 }
+#follow {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  min-height: 44px;
+  padding: 6px 11px;
+  font-size: 0.9rem;
+  box-shadow: 0 2px 8px #1232;
+}
+body.right #follow {
+  left: auto;
+  right: 12px;
+}
+.slot small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--green);
+}
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--green);
+  margin-bottom: 5px;
+}
+#transfer-help {
+  margin: 6px 0;
+}
+#transfer-help a {
+  color: var(--green);
+  font-weight: 650;
+}
+#transfer-status {
+  margin-top: 8px;
+  color: var(--green);
+}
+#rate {
+  min-width: 78px;
+}
+@media (max-width: 540px) {
+  #follow {
+    bottom: 7px;
+    left: 7px;
+    font-size: 0.8rem;
+    padding: 5px 8px;
+  }
+  body.right #follow {
+    right: 7px;
+  }
+  #backup-import,
+  #backup-export {
+    font-size: 0.88rem;
+    padding-inline: 6px;
+  }
+}

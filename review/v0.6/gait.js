@@ -1,6 +1,6 @@
-import { episode } from './episode.js?v=0.6.3';
-import { PARAMETERS as P, normalize, strideFor } from './patterns.js?v=0.6.3';
-import { supportFor } from './support.js?v=0.6.3';
+import { episode } from './episode.js?v=0.6.4';
+import { PARAMETERS as P, normalize, strideFor } from './patterns.js?v=0.6.4';
+import { supportFor } from './support.js?v=0.6.4';
 export const groundAt = () => 0;
 const smooth = (t) => t * t * t * (10 + t * (-15 + 6 * t));
 const frac = (n) => n - Math.floor(n);

@@ -1,7 +1,15 @@
-import { loadSlot, saveSlot, removeSlot, slots } from './slots.js?v=0.6.3';
-import { EXAMPLES, moments, clipEnd } from './episode.js?v=0.6.3';
-import { timingFor } from './gait.js?v=0.6.3';
-import { AREAS, SCALE, CONDITIONS, SENSATIONS, comparisonRows } from './observations.js?v=0.6.3';
+import {
+  exportSlots,
+  readBackup,
+  restoreSlots,
+  loadSlot,
+  saveSlot,
+  removeSlot,
+  slots,
+} from './slots.js?v=0.6.4';
+import { EXAMPLES, moments, clipEnd } from './episode.js?v=0.6.4';
+import { timingFor } from './gait.js?v=0.6.4';
+import { AREAS, SCALE, CONDITIONS, SENSATIONS, comparisonRows } from './observations.js?v=0.6.4';
 import {
   speedFor,
   FEELINGS,
@@ -12,10 +20,10 @@ import {
   strideFor,
   periodFor,
   featureOf,
-} from './patterns.js?v=0.6.3';
-import { createState, changeConfig, saveA, toggleA, enterDetail, changeDetail } from './state.js?v=0.6.3';
-import { encodeSettings, decodeSettings } from './settings.js?v=0.6.3';
-import { phaseById, OBSERVATION_PHASES, cycleAtPhase } from './phases.js?v=0.6.3';
+} from './patterns.js?v=0.6.4';
+import { createState, changeConfig, saveA, toggleA, enterDetail, changeDetail } from './state.js?v=0.6.4';
+import { encodeSettings, decodeSettings } from './settings.js?v=0.6.4';
+import { phaseById, OBSERVATION_PHASES, cycleAtPhase } from './phases.js?v=0.6.4';
 const $ = (id) => document.getElementById(id),
   state = createState();
 let scene,
@@ -68,27 +76,117 @@ function loadRecord(data) {
   sync();
 }
 function refreshSlots() {
-  for (const { id, open, remove, save } of slotButtons) {
-    let stored = false;
+  let count = 0,
+    broken = 0;
+  for (const { id, open, remove, status } of slotButtons) {
+    let stored;
     try {
-      stored = Boolean(loadSlot(id));
+      stored = loadSlot(id);
     } catch {
-      $('storage-status').textContent = '保存した設定を開けません。ファイル保存も利用できます。';
-      remove.disabled = false;
+      broken++;
+      status.textContent = '読込不可';
       open.disabled = true;
+      remove.disabled = false;
       continue;
     }
-    open.disabled = !stored || state.viewingA;
+    if (stored) count++;
+    status.textContent = stored ? '保存済み' : '未保存';
+    open.disabled = !stored;
     remove.disabled = !stored;
-    save.setAttribute('aria-label', slots[id] + 'に保存');
   }
+  $('backup-export').disabled = !count || broken > 0;
+  $('transfer-help').hidden = count > 0 || broken > 0;
+  $('slot-info').textContent = broken
+    ? '読み込めない枠があります。保存領域の利用制限やデータの破損が考えられます。'
+    : count
+      ? '保存済み ' + count + ' / 4 枠'
+      : '記録なし';
+}
+function downloadJSON(text, filename) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function setupTransfer() {
+  const standalone = () =>
+    window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  $('storage-place').textContent = standalone() ? 'ホーム画面版' : 'このブラウザー';
+  $('backup-export').onclick = () => {
+    pause();
+    if (!confirm('保存済みの全枠を1ファイルにまとめます。保存した感覚や状況も含まれます。書き出しますか？'))
+      return;
+    try {
+      downloadJSON(exportSlots(), 'ippo-v06-slots.json');
+      $('transfer-status').textContent =
+        'もう一方の「保存」で「保存枠を取り込む」を押し、書き出したファイルを選んでください。';
+    } catch {
+      $('transfer-status').textContent = '保存枠を書き出せませんでした。';
+      refreshSlots();
+    }
+  };
+  $('backup-import').onclick = () => {
+    pause();
+    $('backup-file').click();
+  };
+  $('backup-file').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const status = $('transfer-status');
+    try {
+      if (file.size > 100000) throw Error();
+      const text = await file.text();
+      const entries = readBackup(text);
+      const names = entries.map(([id]) => slots[id]).join('、');
+      if (
+        !confirm(
+          '「' +
+            names +
+            '」を取り込みますか？ 同名の保存枠は上書きされます。感覚や状況を含む場合があります。',
+        )
+      )
+        return;
+      try {
+        restoreSlots(text);
+        $('storage-status').textContent = '';
+        status.textContent = '「' + names + '」を取り込みました。上の「開く」で確認できます。';
+        announce('保存枠を取り込みました');
+      } catch {
+        status.textContent = '書き込めませんでした。保存領域を確認してください。';
+      }
+      refreshSlots();
+    } catch {
+      status.textContent =
+        '取り込めませんでした。保存枠のJSONを選んでください。1件の設定は下の「設定を開く」から読み込みます。';
+    } finally {
+      e.target.value = '';
+    }
+  };
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key.startsWith('ippo.v06.')) {
+      $('storage-status').textContent = '';
+      refreshSlots();
+    }
+  });
+  window.addEventListener('pageshow', refreshSlots);
+  window.addEventListener('focus', refreshSlots);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshSlots();
+  });
 }
 function buildSlots() {
+  setupTransfer();
   for (const [id, name] of Object.entries(slots)) {
     const row = document.createElement('div'),
       title = document.createElement('strong');
     row.className = 'slot';
     title.textContent = name;
+    const status = document.createElement('small');
+    title.append(status);
     row.append(title);
     const action = (text, fn) => {
       const el = document.createElement('button');
@@ -120,12 +218,20 @@ function buildSlots() {
       )
         return;
       saveSlot(id, state, include);
+      announce('「' + name + '」の保存を確認しました');
       $('storage-status').textContent =
         '「' + name + '」に保存しました。' + (id === 'usual' ? '次回起動時に表示します。' : '');
     });
     const open = action('開く', () => {
       const data = loadSlot(id);
-      if (!data) return;
+      if (!data) {
+        $('storage-status').textContent = 'この保存枠は空です。';
+        return;
+      }
+      if (state.viewingA) {
+        if (!confirm('比較のAを残して、Bに「' + name + '」を開きますか？')) return;
+        toggleA(state);
+      }
       loadRecord(data);
       $('storage-status').textContent = '「' + name + '」を開きました。';
       go('walk');
@@ -136,7 +242,8 @@ function buildSlots() {
       removeSlot(id);
       $('storage-status').textContent = '「' + name + '」の保存を削除しました。';
     });
-    slotButtons.push({ id, save, open, remove });
+    save.setAttribute('aria-label', name + 'に保存');
+    slotButtons.push({ id, open, remove, status });
     $('slots').append(row);
   }
   $('factory').onclick = () => {
@@ -241,6 +348,7 @@ function go(next) {
     state.observationPhase = returnTo.phase;
     $('rate').value = returnTo.rate;
     scene?.restoreCamera(returnTo.camera);
+    syncFocus();
     document
       .querySelectorAll('[data-view]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === returnTo.view)));
@@ -591,8 +699,13 @@ function reset() {
   draw();
   announce('出発点へ戻りました。');
 }
+function syncFocus() {
+  $('follow').setAttribute('aria-pressed', String(Boolean(scene?.following)));
+  $('follow').textContent = scene?.following ? '全身に戻す' : '足を追う';
+}
 function view(name) {
   scene?.view(name, state.config, state.cycles * strideFor(state.config));
+  syncFocus();
   document
     .querySelectorAll('[data-view]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
@@ -757,6 +870,12 @@ function bind() {
   );
   document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => view(b.dataset.view)));
   $('recommended-view').onclick = () => view(featureOf(state.config).view);
+  $('follow').onclick = () => {
+    scene.track(!scene.following);
+    syncFocus();
+    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    draw();
+  };
   $('zoom-in').onclick = () => scene?.zoom(0.84);
   $('zoom-out').onclick = () => scene?.zoom(1.19);
 
@@ -785,17 +904,10 @@ function bind() {
   $('export-motion').onclick = () => download(true);
   function download(motionOnly) {
     pause();
-    const blob = new Blob([encodeSettings(state.config, state.cycles, state.observationPhase, motionOnly)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob),
-      a = document.createElement('a');
-    a.href = url;
-    a.download = motionOnly ? 'ippo-v06-motion.json' : 'ippo-v06-settings.json';
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadJSON(
+      encodeSettings(state.config, state.cycles, state.observationPhase, motionOnly),
+      motionOnly ? 'ippo-v06-motion.json' : 'ippo-v06-settings.json',
+    );
     $('file-status').textContent = '設定ファイルの保存を開始しました。ダウンロード先を確認してください。';
   }
   $('quick-compare').onclick = () => $('toggle-a').click();
@@ -863,7 +975,7 @@ function bind() {
 function frame(t) {
   frameId = null;
   if (document.hidden || !ready) return;
-  const dt = lastTime ? Math.min((t - lastTime) / 1000, 0.05) : 0;
+  const dt = lastTime ? Math.min((t - lastTime) / 1000, 0.15) : 0;
   lastTime = t;
   if (state.running) {
     state.cycles += (dt / periodFor(state.config)) * Number($('rate').value);
@@ -896,7 +1008,7 @@ export async function start() {
   buildControls();
   bind();
   sync();
-  const { createScene } = await import('./scene.js?v=0.6.3');
+  const { createScene } = await import('./scene.js?v=0.6.4');
   scene = createScene($('world'), state.config);
   draw();
   $('trace').disabled = false;

@@ -287,7 +287,7 @@ import { speedFor } from './patterns.js';
 import { timingFor } from './gait.js';
 import { EXAMPLES, clipEnd, moments } from './episode.js';
 import { marker, shoePosition, solePoint, pads } from './shoe.js';
-import { loadSlot, saveSlot, removeSlot } from './slots.js';
+import { loadSlot, saveSlot, removeSlot, exportSlots, restoreSlots } from './slots.js';
 import { encodeSettings as previousEncoder } from '../v0.5/settings.js';
 const from05 = decodeSettings(
   previousEncoder({ ...record, mode: 'detail', detail: { stepLength: 38, cadence: 60 } }, 0.81, 'midSwing'),
@@ -375,3 +375,34 @@ removeSlot('today', store);
 assert.equal(loadSlot('today', store), null);
 assert.throws(() => saveSlot('unknown', personal, false, store));
 console.log('PASS: local presets, sensory map, removal and default motion-only storage.');
+
+saveSlot('today', personal, true, store);
+const bundle = exportSlots(store);
+const packed = JSON.parse(bundle);
+assert.deepEqual(Object.keys(packed.records), ['usual', 'today']);
+assert(!packed.records.usual.config.observations);
+assert.equal(packed.records.today.config.observations.phases.midSwing.ankle, 4);
+dataStore.clear();
+saveSlot('good', personal, false, store);
+restoreSlots(bundle, store);
+assert.deepEqual(loadSlot('today', store).config, personal.config);
+assert.ok(loadSlot('good', store));
+saveSlot('usual', personal, true, store);
+const snapshot = new Map(dataStore);
+packed.records.today.config.detail.cadence = 999;
+assert.throws(() => restoreSlots(JSON.stringify(packed), store));
+assert.deepEqual(dataStore, snapshot);
+assert.throws(() =>
+  restoreSlots(bundle, {
+    ...store,
+    setItem(k, v) {
+      if (k.endsWith('.today')) throw Error('storage full');
+      store.setItem(k, v);
+    },
+  }),
+);
+assert.deepEqual(dataStore, snapshot);
+assert.throws(() => saveSlot('tired', personal, false, { ...store, setItem() {} }));
+assert.throws(() => restoreSlots(encodeSettings(personal.config, 0), store));
+assert.throws(() => removeSlot('hand', store));
+console.log('PASS: saved-slot transfer, validation, rollback, write verification and privacy.');

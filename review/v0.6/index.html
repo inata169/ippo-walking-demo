@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>一歩ずつ v0.6.3｜レビュー版</title>
+    <title>一歩ずつ v0.6.4｜レビュー版</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./style.css?v=0.6.3" />
+    <link rel="stylesheet" href="./style.css?v=0.6.4" />
     <script type="importmap">
       { "imports": { "three": "../../assets/three.module.js" } }
     </script>
@@ -29,7 +29,7 @@
           /></svg
         >一歩ずつ
       </h1>
-      <span>v0.6.3</span>
+      <span>v0.6.4</span>
       <div class="spacer"></div>
       <button id="undo" disabled>↶ ひとつ戻す</button><button id="handed">左手操作</button>
     </header>
@@ -39,6 +39,7 @@
           <canvas id="world" tabindex="0" aria-label="3D歩行。ドラッグで視点変更"></canvas>
           <div class="stage-label"><span id="side-label"></span><span id="distance">0.0 m</span></div>
           <button id="quick-compare" hidden></button><span id="event-label" hidden></span>
+          <button id="follow" aria-pressed="false">足を追う</button>
           <div class="zoom">
             <button id="zoom-in" aria-label="拡大">＋</button
             ><button id="zoom-out" aria-label="縮小">−</button>
@@ -50,7 +51,9 @@
           <button id="play" class="primary" disabled>歩く</button><button id="step" disabled>一歩</button
           ><button id="reset" aria-label="はじめに戻る">↺</button>
           <select aria-label="再生速度" id="rate">
-            <option value="1">1倍速</option>
+            <option value="2">2倍</option>
+            <option value="1.5">1.5倍</option>
+            <option value="1" selected>1倍速</option>
             <option value=".5">0.5倍</option>
             <option value=".3">0.3倍</option>
             <option value=".1">0.1倍</option>
@@ -365,16 +368,32 @@
         </section>
         <section id="store" hidden>
           <h2>自分の歩きを保存</h2>
-          <p class="meta">
-            このブラウザーに保存します。「いつも」は次回の起動時に開きます。共有端末ではご注意ください。
-          </p>
+          <div class="place">
+            <span>保存先　<strong id="storage-place"></strong></span>
+            <span id="slot-info" class="meta"></span>
+          </div>
+          <p class="meta">「いつも」は次回起動時に開きます。</p>
           <label><input type="checkbox" id="include-notes" /> 感覚と状況も一緒に保存する</label>
+          <p class="meta" id="transfer-help" hidden>別の画面で保存した場合は<a href="#transfer">保存枠を移す</a></p>
           <div id="slots"></div>
           <p id="storage-status" role="status"></p>
+          <section class="file-settings">
+            <h3 id="transfer">保存枠を移す</h3>
+            <p class="meta">
+              Safariとホーム画面版の記録は自動で共有されません。記録がある画面で書き出し、移したい画面で取り込みます。
+              保存した感覚も含むため、ファイルの共有先にご注意ください。
+            </p>
+            <div class="row">
+              <button id="backup-export">保存枠を書き出す</button>
+              <button id="backup-import">保存枠を取り込む</button>
+            </div>
+            <input id="backup-file" type="file" accept=".json,application/json" hidden />
+            <p id="transfer-status" role="status"></p>
+          </section>
           <button id="factory">最初の見本を開く</button>
           <p class="meta">端末のデータを消すと記録も消えます。大切な記録はファイルにも保存してください。</p>
           <section class="file-settings">
-            <h3>ファイルで保存・読込</h3>
+            <h3>表示中の1件を保存・読込</h3>
             <div class="row">
               <button id="export-settings">感覚も一緒に保存</button
               ><button id="export-motion">動きだけ保存</button
@@ -408,6 +427,6 @@
     </footer>
     <p id="status" role="status" aria-live="polite"></p>
     <noscript>JavaScriptを有効にしてください。</noscript>
-    <script src="./bootstrap.js?v=0.6.3"></script>
+    <script src="./bootstrap.js?v=0.6.4"></script>
   </body>
 </html>
