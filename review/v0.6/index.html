@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>一歩ずつ v0.6.3｜レビュー版</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css?v=0.6.3" />
+    <script type="importmap">
+      { "imports": { "three": "../../assets/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <header>
+      <h1>
+        <svg
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M13 5a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M5 13l2-5 5-1 4 5 4 1M12 7l-2 7 5 3 1 5M10 14l-2 5-4 3"
+          /></svg
+        >一歩ずつ
+      </h1>
+      <span>v0.6.3</span>
+      <div class="spacer"></div>
+      <button id="undo" disabled>↶ ひとつ戻す</button><button id="handed">左手操作</button>
+    </header>
+    <main inert>
+      <div class="viewer">
+        <div class="stage">
+          <canvas id="world" tabindex="0" aria-label="3D歩行。ドラッグで視点変更"></canvas>
+          <div class="stage-label"><span id="side-label"></span><span id="distance">0.0 m</span></div>
+          <button id="quick-compare" hidden></button><span id="event-label" hidden></span>
+          <div class="zoom">
+            <button id="zoom-in" aria-label="拡大">＋</button
+            ><button id="zoom-out" aria-label="縮小">−</button>
+          </div>
+          <p id="loading" role="status">3Dを準備しています…</p>
+        </div>
+
+        <div class="transport">
+          <button id="play" class="primary" disabled>歩く</button><button id="step" disabled>一歩</button
+          ><button id="reset" aria-label="はじめに戻る">↺</button>
+          <select aria-label="再生速度" id="rate">
+            <option value="1">1倍速</option>
+            <option value=".5">0.5倍</option>
+            <option value=".3">0.3倍</option>
+            <option value=".1">0.1倍</option>
+          </select>
+        </div>
+        <div id="views" role="group" aria-label="視点">
+          <button data-view="angle" aria-pressed="true">斜め</button
+          ><button data-view="side" aria-pressed="false">横</button
+          ><button data-view="front" aria-pressed="false">前</button
+          ><button data-view="back" aria-pressed="false">後ろ</button
+          ><button data-view="feet" aria-pressed="false">足元</button><button data-view="face">顔</button>
+        </div>
+        <div class="caption"><span id="speed"></span><span id="phase-label"></span></div>
+      </div>
+      <nav aria-label="メニュー">
+        <button data-page="walk" aria-controls="walk">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M13 5a2 2 0 1 0 0-4 2 2 0 1 0 0 4 M5 13l2-5 5-1 4 5 4 1M12 7l-2 7 5 3 1 5M10 14l-2 5-4 3"
+            /></svg
+          >歩く</button
+        ><button data-page="edit" aria-controls="edit">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8 M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z" /></svg
+          >調整</button
+        ><button data-page="notes" aria-controls="notes">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M12 21S2 15 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 7-10 13-10 13z" /></svg
+          >感覚</button
+        ><button data-page="trip" aria-controls="trip">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M2 18h6l2-4h12M6 3l4 5 6-1 2 3-8 2-7-7M19 3v2m3 2-1 1" /></svg
+          >つまずき</button
+        ><button data-page="compare" aria-controls="compare">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M3 6h7v13H3zM14 6h7v13h-7zM12 3v18" /></svg
+          >比較</button
+        ><button data-page="store" aria-controls="store">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M4 3h13l4 4v14H3V3h1M8 3v6h8V3M7 21v-8h10v8" /></svg
+          >保存
+        </button>
+      </nav>
+      <div class="panels">
+        <section id="walk">
+          <h2>一歩を見てみる</h2>
+          <div id="preset-status" class="meta"></div>
+          <p class="meta">場面を選ぶと、その姿勢で止まります。</p>
+          <div id="phases-home">
+            <div id="phases-group">
+              <div id="observation-phases" class="phase-presets" aria-label="観察する歩行場面"></div>
+            </div>
+          </div>
+          <label for="phase">歩行周期 <output id="phase-value">0%</output></label>
+          <div class="slider">
+            <button id="phase-minus" aria-label="周期を5%戻す">−</button
+            ><input id="phase" type="range" min="0" max="100" step="1" value="0" /><button
+              id="phase-plus"
+              aria-label="周期を5%進める"
+            >
+              ＋
+            </button>
+          </div>
+          <p id="constraint-note" class="meta" hidden>脚の長さに合わせて骨盤や足首の高さを補正中です。</p>
+          <div class="row">
+            <label><input id="trace" type="checkbox" disabled /> 通り道を見る</label
+            ><select id="point" aria-label="軌跡の位置">
+              <option value="toe">つま先</option>
+              <option value="heel">かかと</option>
+              <option value="ankle">足首</option>
+            </select>
+          </div>
+          <button class="soft wide" data-go="notes">この場面の感覚を残す</button>
+          <details>
+            <summary>左右の支え方と角度</summary>
+            <div id="support">
+              <div class="support-row">
+                <span id="left-label">左足</span>
+                <div class="track"><div id="left-bar" class="fill"></div></div>
+                <span id="left-contact"></span>
+              </div>
+              <div class="support-row">
+                <span id="right-label">右足</span>
+                <div class="track"><div id="right-bar" class="fill"></div></div>
+                <span id="right-contact"></span>
+              </div>
+              <div class="stance-timing">
+                <p class="meta">1周期の接地時間（モデル設定）</p>
+                <p id="left-duration"></p>
+                <div class="duration-track"><div id="left-timeline"></div></div>
+                <p id="right-duration"></p>
+                <div class="duration-track"><div id="right-timeline"></div></div>
+                <p class="meta">色：接地 ／ 薄い部分：振り出し。各足の接地開始をそろえた長さの比較です。</p>
+              </div>
+              <p id="gait-readout" class="meta"></p>
+              <p id="cane-contact"></p>
+              <p class="meta">
+                左右の足同士の相対的な支え方です。実測の荷重・足底圧ではありません。杖への荷重は未計算です。
+              </p>
+            </div>
+          </details>
+        </section>
+        <section id="edit" hidden>
+          <aside>
+            <h2 id="settings-title" tabindex="-1"></h2>
+            <div class="row">
+              <strong>動かしにくい側</strong><button data-side="right" aria-pressed="true">右</button
+              ><button data-side="left" aria-pressed="false">左</button
+              ><label><input id="cane" type="checkbox" checked />杖</label>
+            </div>
+            <p id="mode-description" class="meta"></p>
+            <div id="preset-panel">
+              <div id="features" class="features"></div>
+              <label for="level">強調する程度 <output id="level-value">中</output></label>
+              <div class="slider">
+                <button id="level-minus" aria-label="強調を小さく">−</button
+                ><input id="level" type="range" min="0" max="3" step="1" value="2" /><button
+                  id="level-plus"
+                  aria-label="強調を大きく"
+                >
+                  ＋
+                </button>
+              </div>
+              <p class="meta">重症度や臨床の検査値ではありません。</p>
+              <button id="enter-detail" class="primary">くわしく調整する</button>
+            </div>
+            <div id="detail-panel" hidden>
+              <p class="notice">
+                特徴の組み合わせは未検証の説明用試作です。実際に可能な歩行や麻痺の程度を判定しません。
+              </p>
+              <div id="detail-fields"></div>
+              <button id="back-preset">かんたんに戻る</button>
+              <p class="meta">見本から別の特徴を選び直すと、詳細設定は初期化されます。</p>
+            </div>
+            <div id="trunk-options" hidden>
+              <label for="direction">傾く方向</label
+              ><select id="direction">
+                <option value="affected">動かしにくい側</option>
+                <option value="opposite">反対側</option></select
+              ><label for="timing">傾く時期</label
+              ><select id="timing">
+                <option value="stance">足で支える時</option>
+                <option value="swing">足を振り出す時</option>
+              </select>
+            </div>
+            <section class="hint">
+              <h3>ここを見てみましょう</h3>
+              <p id="hint"></p>
+              <button id="recommended-view">見やすい向きへ</button>
+            </section>
+          </aside>
+        </section>
+        <section id="notes" hidden>
+          <h2>感じたことを残す</h2>
+          <p class="meta">場面を選び、覚えていることだけを記録できます。✓ は回答あり。動きは変わりません。</p>
+          <div id="phases-notes"></div>
+          <div id="scene-notes" hidden>
+            <h3 id="scene-title"></h3>
+            <p class="meta">体か足裏の位置をタップしてください。オレンジの側について記録します。</p>
+            <div id="body-map">
+              <div class="map-view">
+                <svg viewBox="0 0 140 256" aria-hidden="true">
+                  <g fill="#bbd9da" stroke="#80b7b7" stroke-width="2">
+                    <circle cx="70" cy="25" r="20" />
+                    <path
+                      d="M57 52Q35 49 29 66L13 133Q16 147 29 139L45 85 49 130 34 231Q32 251 54 244L70 153 86 244Q108 251 106 231L91 130 95 85 111 139Q124 147 127 133L111 66Q105 49 83 52Z"
+                    />
+                  </g>
+                </svg>
+                <button data-area="upper" style="left: 27%; top: 24%">肩</button
+                ><button data-area="hand" style="left: 15%; top: 42%">手</button
+                ><button data-area="hip" style="left: 49%; top: 54%">股関節</button
+                ><button data-area="knee" style="left: 35%; top: 70%">膝</button
+                ><button data-area="ankle" style="left: 31%; top: 91%">足首</button>
+              </div>
+              <div class="map-view">
+                <svg viewBox="0 0 140 256" aria-hidden="true">
+                  <g fill="#f7d9bb" stroke="#e0b084" stroke-width="1.6">
+                    <path
+                      d="M24 72C13 113 49 136 42 177S39 246 73 246 106 220 105 182 129 88 111 68 34 40 24 72Z"
+                    />
+                    <ellipse cx="36" cy="26" rx="16" ry="21" />
+                    <circle cx="66" cy="24" r="11" />
+                    <circle cx="89" cy="31" r="10" />
+                    <circle cx="107" cy="44" r="9" />
+                    <circle cx="120" cy="61" r="7" />
+                  </g>
+                </svg>
+                <button data-area="toes" style="left: 48%; top: 11%">足指</button
+                ><button data-area="ball" style="left: 30%; top: 31%">親指下</button
+                ><button data-area="edge" style="left: 74%; top: 40%">小指側</button
+                ><button data-area="plantar" style="left: 50%; top: 61%">全体</button
+                ><button data-area="heel" style="left: 52%; top: 84%">かかと</button>
+              </div>
+            </div>
+            <div id="scale" role="group">
+              <strong id="area-label"></strong>
+              <div id="scale-options"></div>
+            </div>
+            <details>
+              <summary>足裏・体重移動・力みなど</summary>
+              <div id="sensations" class="note-grid"></div>
+            </details>
+          </div>
+          <p id="notes-count" class="meta" role="status"></p>
+          <details>
+            <summary>疲れ・床・実際のつまずき</summary>
+            <div id="conditions" class="note-grid"></div>
+          </details>
+          <details>
+            <summary>歩き心地・続けやすさ</summary>
+            <div id="feelings" class="note-grid"></div>
+          </details>
+          <button class="soft wide" data-go="store">保存へ</button>
+        </section>
+        <section id="trip" hidden>
+          <h2>つまずきかけた一歩</h2>
+          <p class="meta">
+            選んだ側の一歩だけを変える説明用の見本です。実際に試さず、画面で見比べてください。
+          </p>
+          <div id="examples" class="grid"></div>
+          <button id="run-example" class="primary wide">数歩手前から見る</button>
+          <div class="row">
+            <button id="replay">この一歩を再生</button
+            ><label><input id="loop" type="checkbox" />繰り返す</label>
+          </div>
+          <label>一歩の前後を動かす<input type="range" min="0" max="1000" id="scrub" /></label>
+          <div class="grid">
+            <button data-moment="before">直前</button><button data-moment="touch">足先</button
+            ><button data-moment="lean">上体</button><button data-moment="recover">その後</button>
+          </div>
+          <p id="example-info"></p>
+          <p class="meta">
+            感覚や疲れから転倒を予測しません。見本はこの画面でのみ再生され、記録には入りません。
+          </p>
+        </section>
+        <section id="compare" hidden>
+          <h2>同じ場面で比べる</h2>
+          <p class="meta">
+            選んだ項目を場面ごとにまとめます。Aを保存すると、同じ記録からBを編集できます。薄い緑の行は回答が違う項目です。
+          </p>
+          <div class="row">
+            <button id="save-a">今の条件をAに保存</button><button id="toggle-a" disabled>Aと見比べる</button>
+            <button id="import-b" disabled>別の設定をBに開く</button>
+          </div>
+          <p id="compare-label" role="status"></p>
+          <div id="comparison-summary"></div>
+          <button id="clear-notes">今の状況と感覚を消す</button>
+          <p class="meta">
+            場面を選ぶと、その場面に合わせて切り替えます。周期を手で動かしたときは同じ％で比較します。AとBは画面を閉じると消えます。
+          </p>
+        </section>
+        <section id="store" hidden>
+          <h2>自分の歩きを保存</h2>
+          <p class="meta">
+            このブラウザーに保存します。「いつも」は次回の起動時に開きます。共有端末ではご注意ください。
+          </p>
+          <label><input type="checkbox" id="include-notes" /> 感覚と状況も一緒に保存する</label>
+          <div id="slots"></div>
+          <p id="storage-status" role="status"></p>
+          <button id="factory">最初の見本を開く</button>
+          <p class="meta">端末のデータを消すと記録も消えます。大切な記録はファイルにも保存してください。</p>
+          <section class="file-settings">
+            <h3>ファイルで保存・読込</h3>
+            <div class="row">
+              <button id="export-settings">感覚も一緒に保存</button
+              ><button id="export-motion">動きだけ保存</button
+              ><button id="import-settings">設定を開く</button>
+            </div>
+            <input id="settings-file" type="file" accept=".json,application/json" hidden />
+            <p id="file-status" role="status" aria-live="polite"></p>
+            <p class="meta">
+              「動きだけ保存」は歩いた状況と感覚をすべて除きます。どちらも表示中の1件の設定と周期をJSONに保存します。共有先にご注意ください。ファイルは外部に送信しません。読み込むと現在の設定とA/B比較を置き換えます。
+            </p>
+          </section>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <p>観察と対話のための試作です。診断や転倒リスクの判定はできません。</p>
+      <details>
+        <summary>モデルの限界・開発について</summary>
+        <p>
+          関節と支え方は説明用の仮設定です。練習や補助具については担当の専門職にご相談ください。足圧中心、身体重心、床反力、筋活動、回復・転倒リスクは計算していません。複数特徴の組み合わせは専門職による確認前です。足首の傾きは形状のみで、足裏の荷重分布は計算していません。坂道は未対応です。
+        </p>
+        <p>
+          追加のデータ送信や端末権限の要求はありません。配信基盤には通常のアクセスログが残る場合があります。
+        </p>
+        <a href="./DEVELOPMENT.md">機能追加・修正の手順</a>
+      </details>
+      <p>
+        © 2026 inata169 · <a href="../../LICENSE">MIT License</a> ·
+        <a href="../../assets/THREE-LICENSE.txt">Three.js License</a>
+      </p>
+    </footer>
+    <p id="status" role="status" aria-live="polite"></p>
+    <noscript>JavaScriptを有効にしてください。</noscript>
+    <script src="./bootstrap.js?v=0.6.3"></script>
+  </body>
+</html>
