@@ -1,7 +1,7 @@
-import { pads, shoePosition, marker } from './shoe.js?v=0.6.3';
+import { pads, shoePosition, marker } from './shoe.js?v=0.6.4';
 import * as THREE from 'three';
 import { OrbitControls } from '../../assets/OrbitControls.js';
-import { samplePose, groundAt, caneElbowBetween, timingFor } from './gait.js?v=0.6.3';
+import { samplePose, groundAt, caneElbowBetween, timingFor } from './gait.js?v=0.6.4';
 const V = (x, y, z) => new THREE.Vector3(x, y, z),
   up = V(0, 1, 0);
 const material = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
@@ -537,7 +537,31 @@ export function createScene(canvas, config) {
     dirty = true;
     if (lastConfig) updateTrace(lastConfig, lastCycles);
   }
-  let pose;
+  let pose,
+    following = false;
+  // Translate the camera and its orbit centre together, preserving pinch zoom and azimuth.
+  function footTarget(leg) {
+    return V(leg.x, 0.112 + 0.36 * (leg.y - 0.075), leg.z + 0.043);
+  }
+  function setTracking(enabled) {
+    following = enabled;
+    controls.minDistance = enabled ? 0.62 : 1.1;
+  }
+  function track(enabled) {
+    if (!pose) return;
+    const offset = camera.position.clone().sub(controls.target);
+    setTracking(enabled);
+    if (enabled) {
+      controls.target.copy(footTarget(pose[lastConfig.side]));
+      offset.setLength(Math.min(1.25, offset.length()));
+    } else {
+      controls.target.set(0, 0.9, pose.distance);
+      offset.setLength(3.4);
+    }
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+    dirty = true;
+  }
   function render(c, cycles) {
     if (lastConfig === c && lastCycles === cycles) {
       controls.update();
@@ -558,9 +582,15 @@ export function createScene(canvas, config) {
       const [x, , z] = marker(p[c.side], 'toe');
       contactRing.position.set(x, 0.004, z);
     }
-    const dz = distance - previousZ;
-    camera.position.z += dz;
-    controls.target.z += dz;
+    if (following) {
+      const target = footTarget(p[c.side]);
+      camera.position.add(target.clone().sub(controls.target));
+      controls.target.copy(target);
+    } else {
+      const dz = distance - previousZ;
+      camera.position.z += dz;
+      controls.target.z += dz;
+    }
     previousZ = distance;
     sun.position.set(-4, 7, distance + 4);
     sun.target.position.set(0, 0, distance);
@@ -577,11 +607,18 @@ export function createScene(canvas, config) {
         side: [c.side === 'right' ? -3.32 : 3.32, 1.14, 0],
         front: [0, 1.28, 3.4],
         back: [0, 1.28, -3.4],
-        feet: [c.side === 'right' ? -0.99 : 0.99, 0.56, 1.35],
+        feet: [c.side === 'right' ? -0.99 : 0.99, 0.28, 0.7],
       };
     const a = looks[name] || looks.angle;
-    controls.target.set(0, base + (name === 'feet' ? 0.3 : name === 'face' ? 1.56 : 0.9), distance);
-    camera.position.set(a[0], base + a[1], distance + a[2]);
+    setTracking(name === 'feet');
+    if (following) {
+      controls.target.copy(footTarget(pose[c.side]));
+      camera.position.copy(controls.target).add(V(...a));
+    } else {
+      controls.target.set(0, base + (name === 'face' ? 1.56 : 0.9), distance);
+      camera.position.set(a[0], base + a[1], distance + a[2]);
+    }
+    dirty = true;
     controls.update();
   }
   function zoom(factor) {
@@ -592,12 +629,18 @@ export function createScene(canvas, config) {
     controls.update();
   }
   function cameraState() {
-    return { position: camera.position.clone(), target: controls.target.clone(), distance: previousZ };
+    return {
+      position: camera.position.clone(),
+      target: controls.target.clone(),
+      distance: previousZ,
+      following,
+    };
   }
   function restoreCamera(saved) {
     camera.position.copy(saved.position);
     controls.target.copy(saved.target);
     previousZ = saved.distance;
+    setTracking(saved.following);
     controls.update();
     dirty = true;
   }
@@ -605,6 +648,10 @@ export function createScene(canvas, config) {
     render,
     view,
     zoom,
+    track,
+    get following() {
+      return following;
+    },
     cameraState,
     restoreCamera,
     setExample,

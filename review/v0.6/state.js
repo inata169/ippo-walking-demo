@@ -1,4 +1,4 @@
-import { DEFAULT, normalize, fromPreset } from './patterns.js?v=0.6.3';
+import { DEFAULT, normalize, fromPreset } from './patterns.js?v=0.6.4';
 export function createState() {
   return {
     config: normalize(DEFAULT),

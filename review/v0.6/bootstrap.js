@@ -7,7 +7,7 @@
         '読み込みに時間がかかっています。起動用の黒い画面を閉じていないか確認してください。';
   }, 10000);
   try {
-    const app = await import('./app.js?v=0.6.3');
+    const app = await import('./app.js?v=0.6.4');
     await app.start();
     loading.hidden = true;
   } catch (error) {

@@ -1,4 +1,4 @@
-import { timingFor } from './gait.js?v=0.6.3';
+import { timingFor } from './gait.js?v=0.6.4';
 // Illustrative observation positions within the affected-side gait cycle.
 // These are not detected clinical gait events or measured timings.
 export const OBSERVATION_PHASES = Object.freeze([

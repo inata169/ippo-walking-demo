@@ -1,5 +1,5 @@
-import { phaseById } from './phases.js?v=0.6.3';
-import { normalize, DETAIL_FIELDS, FEATURES } from './patterns.js?v=0.6.3';
+import { phaseById } from './phases.js?v=0.6.4';
+import { normalize, DETAIL_FIELDS, FEATURES } from './patterns.js?v=0.6.4';
 const FORMAT = 'ippo-walking-settings';
 const fail = () => {
   throw new Error('「一歩ずつ」で保存した設定JSONを選んでください。');
