@@ -155,3 +155,36 @@ for(const side of ['left','right']){
   }
 }
 console.log('PASS: independent observations, legacy files, graded swing knee flexion on both sides.');
+
+import {comparisonRows} from './observations.js';
+import {FEELINGS} from './patterns.js';
+const notes={conditions:{floor:2,cold:1,other:'discard'},phases:{
+  footContact:{sole:1,shoulder:'discard'},midSwing:{leg:1,fingers:99},
+  unknown:{leg:1}
+}};
+const described=normalize({...record,observations:notes});
+assert.deepEqual(described.observations,{
+  conditions:{floor:2,cold:1},phases:{footContact:{sole:1},midSwing:{leg:1}}
+});
+assert.deepEqual(samplePose(described,.81),samplePose(record,.81));
+assert.deepEqual(Object.keys(described.observations.phases),['footContact','midSwing']);
+const saved=encodeSettings(described,.81,'midSwing');
+assert.equal(decodeSettings(saved).sceneId,'midSwing');
+assert.deepEqual(decodeSettings(saved).config,described);
+const motion=encodeSettings(described,.81,'midSwing',true);
+assert.doesNotMatch(motion,/feelings|observations|discard/);
+assert.deepEqual(decodeSettings(motion).config,normalize(DEFAULT));
+const legacy=JSON.parse(saved);
+delete legacy.config.observations;
+delete legacy.config.detail.shoulderRaise;
+delete legacy.config.detail.elbowBend;
+delete legacy.sceneId;
+assert.deepEqual(decodeSettings(JSON.stringify(legacy)).config,record);
+const next=normalize({...described,observations:{phases:{midSwing:{leg:2}}}});
+const rows=comparisonRows(described,next,OBSERVATION_PHASES,FEELINGS);
+assert.ok(rows.some(r=>r[0]==='足を前へ出す'&&r[2]==='ふわっと軽い'&&r[3]==='重い'));
+assert.ok(rows.some(r=>r[0]==='足を着く'&&r[2]==='かかと'&&r[3]==='未選択'));
+assert.deepEqual(OBSERVATION_PHASES.map(p=>p.id),Object.keys(normalize({observations:{
+  phases:Object.fromEntries(OBSERVATION_PHASES.map(p=>[p.id,{leg:1}]))
+}}).observations.phases));
+console.log('PASS: scene notes, comparison, motion-only export, old settings and whitelist.');

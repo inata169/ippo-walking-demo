@@ -1,3 +1,4 @@
+import {observationsOf} from './observations.js?v=0.5.1';
 // Add a feature here, then implement its pose contribution in gait.js.
 // Coefficients are illustrative engineering values, not clinical measurements.
 export const FEATURES = [
@@ -25,7 +26,7 @@ function feelingsOf(input){
   }));
 }
 export function normalize(input) {
-  return {...DEFAULT, feelings:feelingsOf(input.feelings), feature:FEATURES.some(f=>f.id===input.feature)?input.feature:DEFAULT.feature,
+  return {...DEFAULT, observations:observationsOf(input.observations), feelings:feelingsOf(input.feelings), feature:FEATURES.some(f=>f.id===input.feature)?input.feature:DEFAULT.feature,
     level:Math.max(0,Math.min(3,Math.round(Number(input.level)||0))), side:input.side==='left'?'left':'right',
     cane:input.cane!==false, direction:input.direction==='opposite'?'opposite':'affected', timing:input.timing==='swing'?'swing':'stance',
     mode:input.mode==='detail'?'detail':'preset',detail:normalizeDetail(input.detail)};
@@ -35,6 +36,8 @@ export const featureOf = c => FEATURES.find(f=>f.id===c.feature);
 // One registry drives detail UI, normalization and saved-file validation.
 export const DETAIL_FIELDS = [
   ...FEATURES.map(f=>({id:f.id,label:f.label,min:0,max:100,step:5,default:0,unit:'',hint:'0：強調なし ／ 100：強調大（重症度ではありません）'})),
+  {id:'shoulderRaise',label:'肩が上がる様子',min:0,max:100,step:5,default:0,unit:'',hint:'選んだ側の肩の見た目です。感じた力みは場面ごとに残せます。'},
+  {id:'elbowBend',label:'肘が曲がる様子',min:0,max:100,step:5,default:0,unit:'',hint:'選んだ側の肘の見た目です。筋緊張の測定値ではありません。'},
   {id:'footRoll',label:'足首の内外への傾き',min:-100,max:100,step:5,default:0,unit:'',hint:'−：外反方向 ／ 0：傾きなし ／ ＋：内反方向'},
   {id:'stepLength',label:'歩幅（モデル設定）',min:24,max:40,step:1,default:32,unit:' cm',hint:'片足から反対の足まで。練習の推奨値ではありません。'},
   {id:'cadence',label:'歩調（モデル設定）',min:30,max:80,step:5,default:50,unit:' 歩/分',hint:'歩幅とは別に調整できます。スロー再生は観察用です。'},

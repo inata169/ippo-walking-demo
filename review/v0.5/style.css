@@ -22,3 +22,15 @@ button[aria-pressed=true]:hover:not(:disabled),button.primary:hover:not(:disable
 .trace{margin:0 0 12px;padding:9px 0;font-size:.95rem}
 #quick-compare{top:53px;bottom:auto;left:10px}
 @media(max-height:480px) and (max-width:850px){.stage{position:relative}}
+#scene-notes,.context{background:#f1f6fc;padding:14px;border-radius:10px;margin:12px 0}
+.context{padding-block:4px}
+.context summary{font-weight:bold}
+.note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin-bottom:12px}
+.note-grid select{display:block;width:100%;margin-top:4px;color:#08265f}
+.note-grid label{min-width:0;font-weight:600}
+#comparison-summary table{table-layout:fixed;width:100%;border-collapse:collapse;font-size:.94rem;margin:12px 0 16px}
+#comparison-summary :is(th,td){padding:9px 6px;text-align:left;border-bottom:1px solid #dce3ec;overflow-wrap:anywhere}
+#comparison-summary small{display:block;color:#435f7e}
+#comparison-summary thead{background:#173b6b;color:#fff}
+#comparison-summary .different{background:#ebf5ff}
+@media(max-width:540px){#comparison-summary table{font-size:.86rem}.note-grid{grid-template-columns:1fr}}

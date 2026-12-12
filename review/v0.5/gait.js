@@ -1,5 +1,5 @@
-import {PARAMETERS as P, normalize,strideFor} from './patterns.js?v=0.5.0';
-import {supportFor} from './support.js?v=0.5.0';
+import {PARAMETERS as P, normalize,strideFor} from './patterns.js?v=0.5.1';
+import {supportFor} from './support.js?v=0.5.1';
 export const groundAt=()=>0;
 const smooth=t=>t*t*t*(10+t*(-15+6*t));
 const frac=n=>n-Math.floor(n);

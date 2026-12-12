@@ -1,7 +1,8 @@
-import {FEELINGS,FEATURES,LEVELS,DETAIL_FIELDS,normalizeDetail,strideFor,periodFor,featureOf} from './patterns.js?v=0.5.0';
-import {createState,changeConfig,saveA,toggleA,enterDetail,changeDetail} from './state.js?v=0.5.0';
-import {encodeSettings,decodeSettings} from './settings.js?v=0.5.0';
-import {OBSERVATION_PHASES,cycleAtPhase} from './phases.js?v=0.5.0';
+import {CONDITIONS,SENSATIONS,comparisonRows} from './observations.js?v=0.5.1';
+import {FEELINGS,FEATURES,LEVELS,DETAIL_FIELDS,normalizeDetail,strideFor,periodFor,featureOf} from './patterns.js?v=0.5.1';
+import {createState,changeConfig,saveA,toggleA,enterDetail,changeDetail} from './state.js?v=0.5.1';
+import {encodeSettings,decodeSettings} from './settings.js?v=0.5.1';
+import {phaseById,OBSERVATION_PHASES,cycleAtPhase} from './phases.js?v=0.5.1';
 const $=id=>document.getElementById(id),state=createState();
 let scene,ready=false,frameId=null,lastTime=0,lastUI=0,stage='preset',detailInitialized=false;
 const fields=new Map();
@@ -9,6 +10,7 @@ function announce(text){$('status').textContent=text;}
 function pause(){if(state.running)draw();state.running=false;state.stepTarget=null;playback();}
 function playback(){$('play').textContent=state.running?'止まる':'歩く';$('play').setAttribute('aria-pressed',String(state.running));}
 function syncObservationPhase(){
+  syncNotes();
   document.querySelectorAll('[data-observation-phase]').forEach(button=>
     button.setAttribute('aria-pressed',String(button.dataset.observationPhase===state.observationPhase)));
 }
@@ -34,15 +36,68 @@ function syncComparison(){
   $('save-a').disabled=state.viewingA;
   $('quick-compare').hidden=!a;
   $('quick-compare').textContent=state.viewingA?'A → Bへ':'B → Aへ';
-  $('comparison-summary').replaceChildren();
-  for(const [key,options] of Object.entries(FEELINGS)){
-    $('feel-'+key).value=state.config.feelings[key];
-    if(!a)continue;
-    const row=document.createElement('p');
-    const label=cfg=>cfg.feelings[key] ? options[cfg.feelings[key]] : '未選択';
-    row.textContent=options[0]+'　A：'+label(a)+' ／ B：'+label(b);
-    $('comparison-summary').append(row);
+  for(const key of Object.keys(FEELINGS))$('feel-'+key).value=state.config.feelings[key];
+  renderSummary(a,b);
+}
+function buildObservationControls(){
+  for(const [group,fields] of [['conditions',CONDITIONS],['sensations',SENSATIONS]]){
+    for(const [key,options] of Object.entries(fields)){
+      const label=document.createElement('label'),select=document.createElement('select');
+      label.textContent=options[0];select.id='note-'+key;
+      options.forEach((text,i)=>select.add(new Option(i?text:'選ばない',i)));
+      select.onchange=()=>{
+        const {conditions,phases}=state.config.observations;
+        const id=state.observationPhase,n=Number(select.value);
+        if(group==='conditions')change({observations:{conditions:{...conditions,[key]:n},phases}});
+        else if(id)change({observations:{conditions,phases:{...phases,[id]:{...phases[id],[key]:n}}}});
+      };
+      label.append(select);$(group).append(label);
+    }
   }
+  $('clear-notes').onclick=()=>{
+    if(window.confirm('表示中の歩いた状況・全場面の感覚・歩き心地を消しますか？ 3Dの設定と保存済みのAは残ります。'))
+      change({observations:{},feelings:{}});
+  };
+}
+function syncNotes(){
+  const {conditions,phases}=state.config.observations;
+  const id=state.observationPhase;
+  $('scene-notes').hidden=!id;
+  $('scene-title').textContent=id?'「'+phaseById(id).label+'」で感じたこと':'';
+  for(const [fields,values] of [[CONDITIONS,conditions],[SENSATIONS,phases[id]]]){
+    for(const key of Object.keys(fields)){
+      const select=$('note-'+key);
+      select.value=values?.[key]??0;
+      select.disabled=state.viewingA;
+    }
+  }
+  $('clear-notes').disabled=state.viewingA;
+  $('notes-count').textContent=Object.keys(phases).length+' / 6 場面に記録あり';
+  for(const button of document.querySelectorAll('[data-observation-phase]')){
+    const key=button.dataset.observationPhase;
+    button.textContent=phaseById(key).label+(phases[key]?' ✓':'');
+  }
+}
+function renderSummary(a,b){
+  const box=$('comparison-summary');
+  box.replaceChildren();
+  const rows=comparisonRows(a,b,OBSERVATION_PHASES,FEELINGS);
+  if(!rows.length)return;
+  const table=document.createElement('table');
+  const describe=c=>(c.side==='left'?'左側':'右側')+'・杖'+(c.cane?'あり':'なし');
+  const header=table.createTHead().insertRow();
+  for(const title of ['本人の記録',...(a?['A（'+describe(a)+'）']:[]),(a?'B':'現在')+'（'+describe(b)+'）']){
+    const th=document.createElement('th');th.scope='col';th.textContent=title;header.append(th);
+  }
+  const body=table.createTBody();
+  for(const [title,label,x,y] of rows){
+    const row=body.insertRow(),th=document.createElement('th'),name=document.createElement('small');
+    th.scope='row';name.textContent=title;th.append(name,label);row.append(th);
+    if(a)row.insertCell().textContent=x;
+    row.insertCell().textContent=y;
+    if(a&&x!==y)row.classList.add('different');
+  }
+  box.append(table);
 }
 function alignPhase(){
   if(state.observationPhase)state.cycles=cycleAtPhase(state.cycles,state.observationPhase,state.config);
@@ -52,7 +107,7 @@ function sync(){
   const c=state.config,detail=stage==='detail';
   document.querySelectorAll('[data-feature]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.feature===c.feature)));
   document.querySelectorAll('[data-side]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.side===c.side)));
-  for(const el of document.querySelectorAll('aside button:not(#export-settings,#import-settings), aside select, aside input:not(#settings-file)'))el.disabled=state.viewingA;
+  for(const el of document.querySelectorAll('aside button:not(#export-settings,#export-motion,#import-settings), aside select, aside input:not(#settings-file)'))el.disabled=state.viewingA;
   $('preset-panel').hidden=detail;$('detail-panel').hidden=!detail;
   $('settings-title').textContent=detail?'② 自分に近づける':'① 大まかに選ぶ';
   $('mode-description').textContent=detail?'見た目を少しずつ調整します。複数の特徴を組み合わせられます。':'近い動きを選んでください。②から戻った場合、動きと詳細設定は保持されます。';
@@ -88,6 +143,7 @@ function view(name){
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));
 }
 function buildControls(){
+  buildObservationControls();
   for(const [key,options] of Object.entries(FEELINGS)){
     const label=document.createElement('label'),select=document.createElement('select');
     label.textContent=options[0];select.id='feel-'+key;
@@ -139,7 +195,12 @@ function bind(){
   $('level-minus').onclick=()=>choosePreset({level:state.config.level-1});$('level-plus').onclick=()=>choosePreset({level:state.config.level+1});
   $('cane').onchange=e=>change({cane:e.target.checked});
   $('direction').onchange=e=>change({direction:e.target.value});$('timing').onchange=e=>change({timing:e.target.value});
-  document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>change({side:b.dataset.side}));
+  document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{
+    if(state.config.side===b.dataset.side)return;
+    if(Object.keys(state.config.observations.phases).length &&
+       !window.confirm('場面の感覚も変更後の側の記録として残ります。左右を変更しますか？'))return;
+    change({side:b.dataset.side});
+  });
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
   $('recommended-view').onclick=()=>view(featureOf(state.config).view);
   $('zoom-in').onclick=()=>scene?.zoom(0.84);$('zoom-out').onclick=()=>scene?.zoom(1.19);
@@ -151,9 +212,11 @@ function bind(){
   };
   $('toggle-a').onclick=()=>{toggleA(state);stage=state.config.mode;detailInitialized=stage==='detail';alignPhase();sync();};
   $('world').onkeydown=e=>{if(e.code==='Space'){e.preventDefault();$('play').click();}if(e.code==='Escape')pause();};
-  $('export-settings').onclick=()=>{
-    pause();const blob=new Blob([encodeSettings(state.config,state.cycles)],{type:'application/json'});
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ippo-v05-settings.json';
+  $('export-settings').onclick=()=>download(false);
+  $('export-motion').onclick=()=>download(true);
+  function download(motionOnly){
+    pause();const blob=new Blob([encodeSettings(state.config,state.cycles,state.observationPhase,motionOnly)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=motionOnly?'ippo-v05-motion.json':'ippo-v05-settings.json';
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     $('file-status').textContent='設定ファイルの保存を開始しました。ダウンロード先を確認してください。';
   };
@@ -172,7 +235,7 @@ function bind(){
         stage=state.config.mode;detailInitialized=stage==='detail';sync();return;
       }
       if(!window.confirm('現在の設定とA/B比較を置き換えます。読み込みますか？'))return;
-      pause();state.config=data.config;state.cycles=data.cycles;state.a=null;state.b=null;state.viewingA=false;state.observationPhase=null;
+      pause();state.config=data.config;state.cycles=data.cycles;state.a=null;state.b=null;state.viewingA=false;state.observationPhase=data.sceneId;alignPhase();
       stage=state.config.mode;detailInitialized=stage==='detail';sync();
       $('file-status').textContent='設定を読み込みました。停止した状態で表示しています。';
     }catch(error){$(asB?'compare-label':'file-status').textContent='読み込めませんでした。'+error.message;}
@@ -197,7 +260,7 @@ function frame(t){
 }
 export async function start(){
   buildControls();bind();sync();
-  const {createScene}=await import('./scene.js?v=0.5.0');scene=createScene($('world'),state.config);draw();
+  const {createScene}=await import('./scene.js?v=0.5.1');scene=createScene($('world'),state.config);draw();
   $('trace').disabled=false;
   $('trace').onchange=e=>{scene.showTrace(e.target.checked);draw();};
   ready=true;$('play').disabled=false;$('step').disabled=false;

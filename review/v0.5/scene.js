@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from '../../assets/OrbitControls.js';
-import {samplePose,groundAt,caneElbowBetween,timingFor} from './gait.js?v=0.5.0';
+import {samplePose,groundAt,caneElbowBetween,timingFor} from './gait.js?v=0.5.1';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),up=V(0,1,0);
 const material=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
 export function buildAvatar(scene){
@@ -94,7 +94,9 @@ export function buildAvatar(scene){
      leg.foot.position.y=.004+Math.max(0,s.soleClearance-.007)-bottom;
      leg.shin.material=s.affected?orange:light;
      leg.knee.material=leg.toe.material=s.affected?orange:blue;
-     const arm=arms[side],shoulder=bodyPoint(sign*.21,.398);
+     const detail=s.affected&&c.mode==='detail'?c.detail:null;
+     const elevation=(detail?.shoulderRaise??0)*.00037;
+     const arm=arms[side],shoulder=bodyPoint(sign*.21,.398+elevation);
      arm.band.material=s.affected?orange:light;
      let elbow,hand;
      if(c.cane&&p.cane.side===side){
@@ -111,7 +113,7 @@ export function buildAvatar(scene){
      }else{
        // The ipsilateral arm is behind at foot contact, on either side.
        const swing=-Math.cos(2*Math.PI*s.phase)*(s.affected?.11:.32);
-       const flexion=s.affected?.57:.29;
+       const flexion=s.affected ? .57+(detail?.elbowBend??0)*.011 : .29;
        elbow=shoulder.clone().add(V(sign*.016,-Math.cos(swing),Math.sin(swing)).setLength(.29));
        hand=elbow.clone().add(V(sign*.01,-Math.cos(swing+flexion),Math.sin(swing+flexion)).setLength(.28));
      }
