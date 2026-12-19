@@ -1,0 +1,8 @@
+{
+  "name": "ippo-review-v07",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests.mjs"
+  }
+}

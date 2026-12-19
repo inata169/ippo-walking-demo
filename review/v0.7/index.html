@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#096755" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'sha256-tt/2V8aSD1lExPnefHrvU6kINvN9tJX979TNx79AP5Q='; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>一歩ずつ v0.7.0｜歩行動画と3Dの比較</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      { "imports": { "three": "../../assets/three.module.js" } }
+    </script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="walk" viewBox="0 0 24 24">
+        <circle cx="13" cy="3" r="2" />
+        <path d="m5 13 2-5 5-1 4 5 4 1M12 7l-2 7 5 3 1 5M10 14l-2 5-4 3" />
+      </symbol>
+      <symbol id="film" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="3" />
+        <path d="m10 9 5 3-5 3z" />
+      </symbol>
+      <symbol id="chat" viewBox="0 0 24 24">
+        <path d="M5 18H4a2 2 0 0 1-2-2V6q0-3 3-3h14q3 0 3 3v9q0 3-3 3h-8l-6 4zM7 9h10m-10 4h6" />
+      </symbol>
+      <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16V9m5 7V4m5 12v-5" /></symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" />
+      </symbol>
+      <symbol id="open" viewBox="0 0 24 24">
+        <path d="M2 18V6q0-2 2-2h5l3 3h7q2 0 2 2v2M2 19l3-8h18l-3 9H3z" />
+      </symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7z" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor" /></symbol>
+      <symbol id="stop" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></symbol>
+    </svg>
+    <header>
+      <h1>
+        <svg aria-hidden="true"><use href="#walk" /></svg>一歩ずつ
+      </h1>
+      <small>v0.7.0</small>
+      <a href="../v0.6/" target="_blank" rel="noopener">従来の3D ↗</a>
+      <button id="hand">左手操作</button>
+    </header>
+    <nav aria-label="メニュー">
+      <button data-tab="viewer" aria-pressed="true">
+        <svg><use href="#film" /></svg>動画と3D
+      </button>
+      <button data-tab="link">
+        <svg><use href="#chat" /></svg>ChatGPT連携
+      </button>
+      <button data-tab="results">
+        <svg><use href="#chart" /></svg>所見・比較
+      </button>
+      <button data-tab="library">
+        <svg><use href="#book" /></svg>参考動画
+      </button>
+    </nav>
+    <main>
+      <p id="status" role="status" hidden></p>
+      <section id="viewer" class="page">
+        <div class="heading">
+          <h2>歩行を見比べる</h2>
+          <span id="syncState" class="tag">個別に操作</span>
+        </div>
+        <div class="stages" id="stages">
+          <article class="panel" id="videoPane">
+            <div class="bar">
+              <h3>手元の動画</h3>
+              <button class="quiet" id="closeMovie" hidden>閉じる</button
+              ><button class="quiet" id="expandMovie">拡大</button>
+            </div>
+            <div class="screen film">
+              <video id="movie" playsinline muted preload="metadata" hidden></video>
+              <div id="empty">
+                <svg aria-hidden="true"><use href="#film" /></svg>
+                <button class="primary" id="pick">
+                  <svg><use href="#open" /></svg>動画を選ぶ
+                </button>
+                <p>この端末で再生します。<br />動画は送信・保存しません。</p>
+              </div>
+              <input id="videoFile" type="file" accept="video/*" hidden />
+            </div>
+            <div id="videoControls" class="under" hidden>
+              <div class="row">
+                <output id="counter">0.00 秒</output><button id="swap" class="quiet">動画を替える</button>
+              </div>
+              <input
+                type="range"
+                id="time"
+                aria-label="動画の位置（秒）"
+                min="0"
+                max="1"
+                step="0.001"
+                value="0"
+              />
+              <div class="transport reversible">
+                <button id="moviePlay" class="primary">再生</button>
+                <button id="prev" aria-label="1コマ戻る">
+                  <svg><use href="#back" /></svg>
+                </button>
+                <button id="next" aria-label="1コマ進む">
+                  <svg class="flip"><use href="#back" /></svg>
+                </button>
+                <select id="fps" aria-label="コマ送りの基準">
+                  <option>24 fps</option>
+                  <option>25 fps</option>
+                  <option selected>30 fps</option>
+                  <option>50 fps</option>
+                  <option>60 fps</option>
+                  <option>120 fps</option>
+                </select>
+              </div>
+              <div class="row speedRow">
+                <small>コマ送りは指定fpsでの目安</small
+                ><select id="slow" aria-label="動画と3Dの再生速度"></select>
+              </div>
+            </div>
+            <div id="syncPanel" hidden>
+              <div class="row">
+                <h3>同じ足の接地を2回指定</h3>
+                <label
+                  >基準の脚<select id="sideVideo" aria-label="動画の基準の脚">
+                    <option value="right">右脚</option>
+                    <option value="left">左脚</option>
+                  </select></label
+                >
+              </div>
+              <p id="syncHelp"></p>
+              <div class="row mark">
+                <button id="from">① 最初の接地</button><button id="to">② 次の接地</button>
+                <button class="primary" id="sync">同期する</button><button id="clearRange">解除</button>
+              </div>
+              <p id="interval" aria-live="polite"></p>
+            </div>
+            <div class="under intro" id="noMovie">
+              <strong>動画がなくても試せます</strong>
+              <p>架空の2件でグラフや比較を確認できます。</p>
+              <button class="soft" id="tryExample">見本の所見を試す</button>
+            </div>
+          </article>
+          <article class="panel" id="modelPane">
+            <div class="bar">
+              <h3>3Dモデル</h3>
+              <span id="sideLabel">右脚</span><button class="quiet" id="expandModel">拡大</button>
+            </div>
+            <div class="screen model">
+              <canvas id="world" aria-label="歩行モデル。ドラッグで回転"></canvas>
+              <p id="loading" role="status">3Dを準備しています…</p>
+              <div class="zoom">
+                <button id="plus" aria-label="3Dを拡大">＋</button
+                ><button id="minus" aria-label="3Dを縮小">−</button>
+              </div>
+            </div>
+            <div class="under" id="modelControls">
+              <div class="row"><output id="modelPhase">初期接地</output><span id="percent">0%</span></div>
+              <input
+                type="range"
+                id="cycle"
+                aria-label="3Dの歩行周期（%）"
+                min="0"
+                max="100"
+                step=".1"
+                value="0"
+              />
+              <div class="transport reversible">
+                <button class="primary" id="modelPlay">3D再生</button>
+                <button id="modelPrev" aria-label="3Dを1パーセント戻す">−1%</button
+                ><button id="modelNext" aria-label="3Dを1パーセント進める">＋1%</button>
+                <button id="reset3d">先頭</button>
+              </div>
+              <div id="views">
+                <button data-view="angle" aria-pressed="true">斜め</button
+                ><button data-view="side">横</button> <button data-view="front">前</button
+                ><button data-view="back">後</button><button data-view="feet">足元</button>
+              </div>
+              <small id="modelInfo">オレンジ側の脚を基準にした説明用の動きです。</small>
+            </div>
+          </article>
+        </div>
+        <div class="panel settings">
+          <div class="row tools">
+            <label
+              >基準の脚<select id="side">
+                <option value="right">右脚</option>
+                <option value="left">左脚</option>
+              </select></label
+            >
+            <label
+              >再生速度<select id="speed">
+                <option>0.1倍</option>
+                <option>0.25倍</option>
+                <option>0.5倍</option>
+                <option selected>1倍</option>
+                <option>1.5倍</option>
+                <option>2倍</option>
+              </select></label
+            >
+            <label><input id="cane" type="checkbox" />杖あり</label>
+            <button id="settingsOpen">3D設定を開く</button
+            ><input id="settingsFile" type="file" accept=".json,application/json" hidden />
+            <button id="settingsSave">動きを保存</button>
+          </div>
+          <details id="tune">
+            <summary>3Dの動きを調整する</summary>
+            <div id="sliders"></div>
+            <button id="undoModel" disabled>所見の反映を取り消す</button>
+          </details>
+        </div>
+        <div class="panel settings">
+          <h3>歩行周期の8相</h3>
+          <p>相を選ぶと3Dが止まります。同期中は動画も移動します。各相の位置はモデル内の目安です。</p>
+          <div id="phases"></div>
+        </div>
+      </section>
+      <section id="link" class="page narrow" hidden>
+        <div class="heading">
+          <h2>ChatGPTと連携する</h2>
+          <span class="tag">手動・API不要</span>
+        </div>
+        <article class="panel step">
+          <h3>1　解析用の指示文をコピー</h3>
+          <p>
+            このアプリから動画や所見を送信する機能はありません。貼り付ける指示文に、動画名や参考所見は含まれません。
+          </p>
+          <div class="row">
+            <button class="primary" id="copy">指示文をコピー</button
+            ><button id="savePrompt">テキスト保存</button>
+          </div>
+          <details id="showPrompt">
+            <summary>指示文を確認する</summary>
+            <textarea readonly id="prompt" aria-label="解析用の指示文" rows="9"></textarea>
+          </details>
+        </article>
+        <article class="panel step">
+          <h3>2　ChatGPTで動画を解析</h3>
+          <p>
+            動画解析に対応するChatGPT WorkまたはCodexでGPT-6.3
+            Astraを選び、動画と指示文を一緒に送ります。返されたJSONを保存するか、全文をコピーします。
+          </p>
+          <p class="notice">
+            ChatGPTへの添付は外部送信です。共有の許可があるMP4・WebMだけを使ってください。個人情報を含む動画や送信できない素材は端末内の比較だけに使います。
+          </p>
+        </article>
+        <article class="panel step">
+          <h3>3　所見を取り込む</h3>
+          <p>過去と現在、装具の有無など、2件を比較できます。AとBに1件ずつ入れてください。</p>
+          <div class="switch" id="destination">
+            <button data-slot="A">Aに入れる</button><button data-slot="B">Bに入れる</button>
+          </div>
+          <p id="occupied"></p>
+          <button id="openResult" class="primary">
+            <svg><use href="#open" /></svg>JSONファイルを開く
+          </button>
+          <input type="file" hidden id="resultFile" accept=".json,application/json,text/plain" />
+          <details open>
+            <summary>JSONを貼り付ける</summary>
+            <textarea
+              id="paste"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              rows="5"
+              aria-label="解析結果JSON"
+              placeholder="ここにChatGPTの回答を貼り付けます"
+            ></textarea>
+            <button id="importText">貼り付けた内容を取り込む</button>
+          </details>
+          <p id="parseError" role="alert"></p>
+        </article>
+      </section>
+      <section id="results" class="page narrow" hidden>
+        <div class="heading">
+          <h2>所見・比較</h2>
+          <button id="addResult">＋ 取り込む</button>
+        </div>
+        <div id="resultBody"></div>
+      </section>
+      <section id="library" class="page narrow" hidden>
+        <div class="heading">
+          <h2>参考動画</h2>
+          <span class="tag">9本</span>
+        </div>
+        <p>
+          YouTubeを別画面で開きます。動画の自動取得や解析は行いません。参照所見は解析後に「所見・比較」で照合できます。
+        </p>
+        <div id="sources"></div>
+      </section>
+    </main>
+    <footer>
+      <p id="disclaimer">
+        本デモは研究・教育・技術検証用であり、医学的診断や治療方針の決定を目的とするものではありません。
+      </p>
+      <p>
+        閉じると動画・所見・比較は消えます。必要な所見はJSONで保存してください。
+        <a href="../../assets/THREE-LICENSE.txt" target="_blank" rel="noopener">Three.js</a>
+      </p>
+    </footer>
+    <dialog id="confirm" aria-labelledby="question" aria-describedby="message">
+      <h2 id="question"></h2>
+      <p id="message"></p>
+      <form method="dialog" class="row">
+        <button value="no" autofocus>戻る</button
+        ><button class="primary" value="yes" id="accept">続ける</button>
+      </form>
+    </dialog>
+  </body>
+</html>
