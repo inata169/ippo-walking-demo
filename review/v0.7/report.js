@@ -1,6 +1,4 @@
 import {
-  FORMAT,
-  VERSION,
   DISCLAIMER,
   device,
   degree,
@@ -14,20 +12,8 @@ import {
 } from './analysis.js';
 import { sourceOf, tally } from './benchmarks.js';
 
-export function jsonReport(record) {
-  return JSON.stringify(
-    {
-      format: FORMAT,
-      version: VERSION,
-      sample: record.sample,
-      disclaimer: DISCLAIMER,
-      analysis: record.data,
-      review: record.review,
-    },
-    null,
-    2,
-  );
-}
+export { jsonReport } from './record.js';
+
 export function delta(a, b) {
   if (grade(a.severity) == null || grade(b.severity) == null) return '比較不可';
   if (a.side !== b.side || a.phase !== b.phase || a.side === 'unknown' || a.phase === 'unknown')

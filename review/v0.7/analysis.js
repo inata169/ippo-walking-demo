@@ -1,6 +1,8 @@
+import { reviewFor } from './benchmarks.js';
+import { FORMAT, VERSION, MAX_BYTES, MAX_REPORT_BYTES, byteSize, assertFitsReport } from './record.js';
+export { DISCLAIMER, FORMAT, VERSION, MAX_BYTES, MAX_REPORT_BYTES } from './record.js';
+
 // The prompt, validation and labels share the same vocabulary.
-export const DISCLAIMER =
-  '本デモは研究・教育・技術検証用であり、医学的診断や治療方針の決定を目的とするものではありません。';
 export const PHASES = [
   '初期接地',
   '荷重応答期',
@@ -38,9 +40,6 @@ export const VIEWS = {
   unknown: '不明',
 };
 export const SPEEDS = { normal: '通常', slow_motion: 'スロー', mixed: '混在', unknown: '不明' };
-export const FORMAT = 'ippo-gait-analysis';
-export const VERSION = 1;
-export const MAX_BYTES = 512 * 1024;
 export const device = (value) => (value == null ? '不明' : value ? 'あり' : 'なし');
 export const grade = (value) => (value === 'not_observable' ? null : Object.keys(GRADES).indexOf(value));
 export const degree = (item) =>
@@ -198,7 +197,9 @@ export function validate(raw) {
 }
 
 export function parseInput(text) {
-  check(typeof text === 'string' && new Blob([text]).size <= MAX_BYTES, '512 KiB以内のJSON');
+  check(typeof text === 'string', 'JSON');
+  const size = byteSize(text);
+  check(size <= MAX_REPORT_BYTES, '保存用JSONのサイズ');
   let raw;
   try {
     raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1'));
@@ -206,7 +207,18 @@ export function parseInput(text) {
     throw new Error('JSONを読み取れません。先頭の { から末尾の } まで貼り付けてください。');
   }
   object(raw, '解析結果');
-  if (raw.format === undefined) return { data: validate(raw), sample: false, review: null };
-  check(raw.format === FORMAT && raw.version === VERSION && typeof raw.sample === 'boolean', '形式と版');
-  return { data: validate(raw.analysis), sample: raw.sample, review: raw.review };
+  const saved = raw.format !== undefined;
+  if (saved) {
+    check(raw.format === FORMAT && raw.version === VERSION && typeof raw.sample === 'boolean', '形式と版');
+  } else {
+    check(size <= MAX_BYTES, '512 KiB以内の解析JSON');
+  }
+  const sample = saved && raw.sample;
+  const record = {
+    data: validate(saved ? raw.analysis : raw),
+    sample,
+    review: saved && !sample ? reviewFor(raw.review?.id, raw.review?.marks) : null,
+  };
+  assertFitsReport(record);
+  return record;
 }

@@ -1,7 +1,7 @@
 import { $, node, button, pressed, ask, notify, download } from './ui.js';
 import {
   DISCLAIMER,
-  MAX_BYTES,
+  MAX_REPORT_BYTES,
   parseInput,
   prompt,
   SIDES,
@@ -85,7 +85,6 @@ $('savePrompt').onclick = () => download('ippo-prompt.txt', $('prompt').value, '
 
 async function importRecord(text, slot) {
   const record = parseInput(text);
-  record.review = record.sample ? null : reviewFor(record.review?.id, record.review?.marks);
   if (
     slots[slot] &&
     !(await ask(
@@ -111,7 +110,8 @@ $('resultFile').onchange = async (event) => {
   event.target.value = '';
   if (!file) return;
   try {
-    if (file.size > MAX_BYTES) throw Error('JSONは512 KiB以内で指定してください。');
+    if (file.size > MAX_REPORT_BYTES)
+      throw Error('解析JSONは512 KiB以内、アプリで保存したJSONは544 KiB以内で指定してください。');
     await importRecord(await file.text(), slot);
   } catch (error) {
     parseFailure(error);

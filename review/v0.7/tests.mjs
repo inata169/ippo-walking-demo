@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { DEFAULT, normalize } from '../v0.6/patterns.js';
 import { encodeSettings, decodeSettings } from '../v0.6/settings.js';
 import { DISCLAIMER, PATTERNS, PHASES, grade, parseInput, prompt, validate } from './analysis.js';
+import { MAX_BYTES, MAX_REPORT_BYTES } from './record.js';
 import { SOURCES, tally, reviewFor } from './benchmarks.js';
 import { example } from './examples.js';
 import { delta, jsonReport, markdown } from './report.js';
@@ -147,4 +148,57 @@ test('再読込と免責、資料との照合、模擬ラベル、未知フィ�
   assert(md.includes(DISCLAIMER) && jsonReport(b).includes(DISCLAIMER));
   const safe = validate({ ...a.data, filename: 'private.mp4', video: 'data:video' });
   assert(!JSON.stringify(safe).includes('private.mp4'));
+});
+
+// Fill retained fields with UTF-8 content, not whitespace or extra keys that validation discards.
+function sizedInput(bytes, serialize = JSON.stringify) {
+  const data = example(false).data;
+  data.limitations = Array(40).fill('歩'.repeat(2500));
+  let remaining = bytes - Buffer.byteLength(serialize(data));
+  for (const row of data.phase_observations) {
+    for (const key of ['objective', 'assessment', 'opposite_phase']) {
+      const n = Math.min(2500 - row[key].length, Math.floor(remaining / 3));
+      row[key] += '左'.repeat(n);
+      remaining -= n * 3;
+    }
+  }
+  for (const row of data.gait_deviations) {
+    for (const key of ['observed_evidence', 'biomechanical_note']) {
+      const n = Math.min(2500 - row[key].length, Math.floor(remaining / 3));
+      row[key] += '膝'.repeat(n);
+      remaining -= n * 3;
+    }
+  }
+  data.overall_summary_ja += 'a'.repeat(remaining);
+  const text = serialize(data);
+  assert.equal(Buffer.byteLength(text), bytes);
+  return text;
+}
+
+test('512 KiBちょうどの解析を保存し、照合結果を加えても繰り返し読み戻せる', () => {
+  const text = sizedInput(MAX_BYTES);
+  assert.throws(() => parseInput(text + ' '), /512 KiB/);
+  const record = parseInput(text);
+  const saved = jsonReport(record);
+  assert(Buffer.byteLength(saved) > MAX_BYTES);
+  assert.deepEqual(parseInput(saved), record);
+  record.review = reviewFor('NCxMLMHsYkQ', Array(5).fill('観察不可'));
+  const withReview = jsonReport(record);
+  assert(Buffer.byteLength(withReview) <= MAX_REPORT_BYTES);
+  assert.deepEqual(parseInput(withReview), record);
+  assert.equal(jsonReport(parseInput(withReview)), withReview);
+});
+
+test('保存形式の上限まで照合欄を確保し、1バイトでも不足する場合は受け入れない', () => {
+  const review = reviewFor('NCxMLMHsYkQ', Array(5).fill('観察不可'));
+  const wrap = (data) => jsonReport({ data, sample: false, review });
+  const text = sizedInput(MAX_REPORT_BYTES, wrap);
+  const record = parseInput(text);
+  assert.equal(jsonReport(record), text);
+  assert.throws(() => parseInput(text + ' '), /サイズ/);
+  record.review = null;
+  record.data.overall_summary_ja += 'a';
+  const short = jsonReport(record);
+  assert(Buffer.byteLength(short) < MAX_REPORT_BYTES);
+  assert.throws(() => parseInput(short), /再保存/);
 });
