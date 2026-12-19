@@ -2,19 +2,33 @@
 export const GROUPS = ['実写の比較・照合', '動作のデモ', '評価方法の参考'];
 export const SOURCES = [
   [
-    'IV_IsstW-gA',
-    '慢性片麻痺・AFOなし候補',
+    'khuHQ-Nx5bM',
+    '慢性期脳卒中・AFOの有無を見比べる',
     'Mission Gait',
     0,
-    '比較A。装具なしは要確認。側面は0:00から通常、0:30から1/4速。前後は1:47、2:12から。比較ペアの説明に脳腫瘍切除歴あり。',
+    '4つのリンクは同じ側面動画（6分30秒）の別の場面です。短下肢装具（AFO）の有無を同じ速度で見比べてください。',
+    ['側面のみ', '前半はAFOなし', '後半はAFOあり', '通常とスロー'],
+    [
+      ['AFOなし', '通常', 0],
+      ['AFOあり', '通常', 186],
+      ['AFOなし', '1/4速', 37],
+      ['AFOあり', '1/4速', 233],
+    ],
+  ],
+  [
+    'IV_IsstW-gA',
+    '慢性片麻痺・AFO記載なし（3分27秒）',
+    'Mission Gait',
+    0,
+    '投稿者の説明だけでは装具の有無は不明です。側面は0:00から通常、0:30から1/4速。前後は1:47、2:12から。脳腫瘍切除歴の記載があります。',
     ['左片麻痺の記載', '側面と前後', '通常とスロー'],
   ],
   [
     '7jJVj2ZNk_E',
-    '慢性片麻痺・AFOあり',
+    '慢性片麻痺・AFOあり（3分42秒）',
     'Mission Gait',
     0,
-    '比較B。側面は0:00から通常、0:32から1/4速。前後は1:48、2:21から。Aと同じ方向・速度で比べ、改善を前提にしません。',
+    'タイトルに「Ankle Foot Orthosis (AFO)」と明記されています。側面は0:00から通常、0:32から1/4速。前後は1:48、2:21から。脳腫瘍切除歴の記載があります。',
     ['左片麻痺の記載', 'AFOあり', '側面と前後', '通常とスロー'],
   ],
   [
@@ -72,7 +86,25 @@ export const SOURCES = [
     '9:15頃からの解説が参考になります。膝の伸展・屈曲・固定を区別します。',
     [],
   ],
-].map(([id, title, channel, group, note, checks]) => ({ id, title, channel, group, note, checks }));
+].map(([id, title, channel, group, note, checks, chapters]) => ({
+  id,
+  title,
+  channel,
+  group,
+  note,
+  checks,
+  chapters,
+}));
+
+export function sourceLinks({ id, title, chapters }) {
+  const url = 'https://www.youtube.com/watch?v=' + id;
+  if (!chapters) return [{ label: title, href: url }];
+  return chapters.map(([condition, speed, seconds]) => {
+    const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    return { label: [condition, speed, time].join(' '), href: url + '&t=' + seconds + 's' };
+  });
+}
+
 export const VERDICTS = ['未確認', '一致', '不一致', '観察不可'];
 export const sourceOf = (id) => SOURCES.find((s) => s.id === id);
 

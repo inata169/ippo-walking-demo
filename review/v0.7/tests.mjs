@@ -4,7 +4,7 @@ import { DEFAULT, normalize } from '../v0.6/patterns.js';
 import { encodeSettings, decodeSettings } from '../v0.6/settings.js';
 import { DISCLAIMER, PATTERNS, PHASES, grade, parseInput, prompt, validate } from './analysis.js';
 import { MAX_BYTES, MAX_REPORT_BYTES } from './record.js';
-import { SOURCES, tally, reviewFor } from './benchmarks.js';
+import { SOURCES, tally, reviewFor, sourceLinks, sourceOf } from './benchmarks.js';
 import { example } from './examples.js';
 import { delta, jsonReport, markdown } from './report.js';
 import { phaseAt, timeAt, validRange, phases, previewMotion, detailConfig } from './motion.js';
@@ -34,11 +34,34 @@ test('支持時間が変わっても全8相を選択できる', () => {
       assert.equal(timeline.index(1), 0);
     }
 });
-test('9教材の情報・正解を指示文に渡さない。雛形は8相、7所見', () => {
-  assert.equal(new Set(SOURCES.map((s) => s.id)).size, 9);
+test('装具比較は1本の4章。元の2本は別URLで、装具記載のない動画を「なし」と扱わない', () => {
+  const chapters = sourceLinks(sourceOf('khuHQ-Nx5bM'));
+  assert.deepEqual(
+    chapters.map(({ label, href }) => [label, new URL(href).search]),
+    [
+      ['AFOなし 通常 0:00', '?v=khuHQ-Nx5bM&t=0s'],
+      ['AFOあり 通常 3:06', '?v=khuHQ-Nx5bM&t=186s'],
+      ['AFOなし 1/4速 0:37', '?v=khuHQ-Nx5bM&t=37s'],
+      ['AFOあり 1/4速 3:53', '?v=khuHQ-Nx5bM&t=233s'],
+    ],
+  );
+  for (const [id, title, count] of [
+    ['IV_IsstW-gA', 'AFO記載なし（3分27秒）', 3],
+    ['7jJVj2ZNk_E', 'AFOあり（3分42秒）', 4],
+  ]) {
+    const ref = sourceOf(id);
+    assert(ref.title.includes(title));
+    assert.deepEqual(sourceLinks(ref), [{ label: ref.title, href: 'https://www.youtube.com/watch?v=' + id }]);
+    const review = { id, marks: Array(count).fill('一致') };
+    const saved = jsonReport({ ...example(false), sample: false, review });
+    assert.deepEqual(parseInput(saved).review, review);
+  }
+});
+test('10教材の情報・正解を指示文に渡さない。雛形は8相、7所見', () => {
+  assert.equal(new Set(SOURCES.map((s) => s.id)).size, 10);
   assert.deepEqual(
     [0, 1, 2].map((i) => SOURCES.filter((s) => s.group === i).length),
-    [5, 2, 2],
+    [6, 2, 2],
   );
   const p = prompt();
   for (const s of SOURCES) assert(!p.includes(s.id) && !p.includes(s.note));
