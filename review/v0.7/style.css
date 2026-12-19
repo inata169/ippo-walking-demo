@@ -510,8 +510,33 @@ summary {
   padding-bottom: 0;
 }
 .source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 6px 0;
+}
+.source code {
   display: inline-block;
-  padding: 5px 0;
+  font-size: 0.85rem;
+  user-select: all;
+}
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.chapters a {
+  padding: 10px 5px;
+  justify-content: center;
+  text-align: center;
+  background: var(--soft);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .chapters {
+    grid-template-columns: 1fr;
+  }
 }
 .source p {
   font-size: 0.95rem;

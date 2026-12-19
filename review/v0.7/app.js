@@ -14,7 +14,7 @@ import {
   device,
   stamp,
 } from './analysis.js';
-import { GROUPS, SOURCES, VERDICTS, reviewFor, sourceOf, tally } from './benchmarks.js';
+import { GROUPS, SOURCES, VERDICTS, reviewFor, sourceLinks, sourceOf, tally } from './benchmarks.js';
 import { example } from './examples.js';
 import { jsonReport, markdown, delta } from './report.js';
 import { setupViewer } from './video.js';
@@ -401,15 +401,24 @@ function renderResults() {
     ),
   );
 }
+$('sourceCount').textContent = SOURCES.length + '本';
 GROUPS.forEach((title, i) => {
   const el = card(title);
   for (const item of SOURCES.filter((s) => s.group === i)) {
-    const div = node('div', '', 'source'),
-      a = node('a', item.title + ' ↗');
-    a.href = 'https://www.youtube.com/watch?v=' + item.id;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    div.append(a, node('small', item.channel), node('p', item.note));
+    const div = node('div', '', 'source');
+    const links = item.chapters ? node('div', '', 'chapters') : div;
+    if (item.chapters) div.append(node('h4', item.title));
+    for (const { label, href } of sourceLinks(item)) {
+      const a = node('a', label + ' ↗');
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      links.append(a);
+    }
+    const info = node('small', item.channel + '　動画ID ');
+    info.append(node('code', item.id));
+    div.append(info, node('p', item.note));
+    if (item.chapters) div.append(links);
     el.append(div);
   }
   $('sources').append(el);
