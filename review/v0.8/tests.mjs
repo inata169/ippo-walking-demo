@@ -192,6 +192,51 @@ test('no positional jumps immediately before and after contact or toe-off', () =
   }
 });
 
+test('swing stays over its own track without suppressing sway or deliberate circumduction', () => {
+  const span = (values) => Math.max(...values) - Math.min(...values);
+  for (const side of sides) {
+    const c = config({}, side);
+    const poses = Array.from({ length: 381 }, (_, i) => samplePose(c, 0.62 + i / 1000));
+    assert.ok(span(poses.map((p) => p.hip.x)) > 0.015);
+    assert.ok(span(poses.map((p) => p[side].x)) < 1e-6);
+    assert.ok(span(poses.map((p) => p[side].knee[0])) < 0.01);
+    assert.ok(span(poses.map((p) => p.left.knee[0] - p.right.knee[0])) < 0.005);
+    const out = samplePose(config({ circumduction: 75 }, side), 0.81)[side];
+    assert.ok((side === 'right' ? -1 : 1) * (out.x - poses[190][side].x) > 0.055);
+  }
+});
+
+test('the knee settles without a sharp pullback across heel, flat and toe-down landings', () => {
+  for (const side of sides) {
+    for (const [detail, maxPullback, maxSecondDiff] of [
+      [{}, 0.003, 0.000055],
+      [{ contactPitch: 0 }, 0.003, 0.000055],
+      [presets[1][1], 0.01, 0.00014],
+    ]) {
+      const c = config(detail, side);
+      let peak = -Infinity,
+        lastHeight,
+        lastZ,
+        lastStep;
+      // Sample at 0.1% of a stride from late swing into double support.
+      for (let i = 0; i <= 240; i++) {
+        const pose = samplePose(c, 0.88 + i / 1000);
+        const z = pose[side].knee[2];
+        peak = Math.max(peak, z);
+        assert.ok(peak - z < maxPullback, 'knee retreat in ground coordinates');
+        if (i > 0) {
+          assert.ok(Math.abs(pose.hip.y - lastHeight) < 0.0003, 'pelvic height change');
+          const step = z - lastZ;
+          if (i > 1) assert.ok(Math.abs(step - lastStep) < maxSecondDiff, 'knee velocity change');
+          lastStep = step;
+        }
+        lastHeight = pose.hip.y;
+        lastZ = z;
+      }
+    }
+  }
+});
+
 test('swing and stance controls change distinct visible features', () => {
   const leg = (d, t = 0.81) => samplePose(config(d), t).right;
   const neutral = leg({});
@@ -289,21 +334,35 @@ test('foot progression and knee plane are independently adjustable', () => {
   near(hip.yaw, 0);
 });
 
-test('avoid IK branch flips with asymmetric support and large steps', () => {
+test('the trailing footprint no longer jerks the supporting knee as a long step begins', () => {
   const c = config({
     leftStep: 52,
     rightStep: 52,
-    otherOff: 20,
-    otherContact: 34,
-    toeOff: 82,
-    contactPitch: 20,
-    kneeHyperextension: 100,
+    otherContact: 58,
+    toeOff: 80,
+    footRoll: 60,
+    kneeHyperextension: 90,
   });
-  let prev = samplePose(c, 0).right;
-  for (let i = 1; i <= 10000; i++) {
-    const next = samplePose(c, i / 10000).right;
-    assert.ok(distance(prev.knee, next.knee) < 0.012);
-    prev = next;
+  let p = samplePose(c, 0.8);
+  for (let i = 801; i <= 900; i++) {
+    const next = samplePose(c, i / 1000);
+    for (const side of sides) assert.ok(distance(p[side].knee, next[side].knee) < 0.014);
+    p = next;
+  }
+});
+
+test('avoid IK branch flips with asymmetric support and large steps', () => {
+  for (const detail of [
+    { otherOff: 20, otherContact: 34, toeOff: 82, contactPitch: 20, kneeHyperextension: 100 },
+    { otherContact: 58, toeOff: 80, footRoll: 60, kneeHyperextension: 90 },
+  ]) {
+    const c = config({ leftStep: 52, rightStep: 52, ...detail });
+    let prev = samplePose(c, 0).right;
+    for (let i = 1; i <= 10000; i++) {
+      const next = samplePose(c, i / 10000).right;
+      assert.ok(distance(prev.knee, next.knee) < 0.012);
+      prev = next;
+    }
   }
 });
 

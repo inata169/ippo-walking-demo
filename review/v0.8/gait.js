@@ -3,6 +3,7 @@
 import { kneeBetween } from '../v0.6/gait.js';
 import { supportFor } from '../v0.6/support.js';
 import { events, timingFor } from './events.js';
+import { defaults } from './settings.js';
 import { sole, rollForward, marker, turn } from './foot.js';
 export { timingFor };
 export { caneElbowBetween, groundAt } from '../v0.6/gait.js';
@@ -17,6 +18,14 @@ const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const mix = (a, b, t) => a + (b - a) * t;
 const envelope = (t) => sin(PI * clamp(t)) ** 2;
 const length = (k) => sqrt(A * A + B * B + 2 * A * B * cos(k));
+// C1 positive part: soften constraint activation only in a narrow band.
+// At either edge of the band its slope agrees with the exact max.
+function positive(x, width) {
+  return max(0, x) + (width ? max(0, width - Math.abs(x)) ** 2 / (4 * width) : 0);
+}
+// Use the same blend when releasing the planted ankle and its pelvis limit.
+const swingBlend = (u) => smooth(u / 0.25) * smooth((1 - u) / 0.42);
+const trackX = (side) => sign(side) * 0.105;
 const phase = (t) => t - Math.floor(t);
 const height = (l, len) =>
   l.y + sqrt(max(0, len ** 2 - (l.hip[0] - l.x) ** 2 - (l.hip[2] - l.z) ** 2)) - l.dy;
@@ -58,9 +67,9 @@ function legAt(c, cycles, side, timing, stride) {
   const anchor =
     (Math.floor(t) - (affected ? 0 : 1)) * stride + firstStep / 2 + (affected ? 0 : stride - firstStep);
   const v = contact ? u : u < 0.5 ? 1 : 0;
-  const initial = affected ? d.contactPitch : -12;
+  const initial = affected ? d.contactPitch : defaults.contactPitch;
   const stiffness = affected ? d.stiffKnee / 100 : 0;
-  const pitch = rad * (initial * (1 - smooth(v / 0.19)) + (31 - 15 * stiffness) * smooth((v - 0.67) / 0.33));
+  const pitch = rad * (initial * (1 - smooth(v / 0.2)) + (31 - 15 * stiffness) * smooth((v - 0.61) / 0.39));
   const yaw = affected ? s * rad * d.footYaw : 0;
   const kneeYaw = affected ? s * rad * d.hipTurn : 0;
   const l = {
@@ -75,12 +84,13 @@ function legAt(c, cycles, side, timing, stride) {
     kneeYaw,
     roll: affected ? (-s * rad * 12 * d.footRoll) / 100 : 0,
     toeBend: -max(0, pitch),
-    x: s * 0.105,
+    x: trackX(side),
     z: anchor + (!contact && u >= 0.5 ? stride : 0),
     anchor,
     stiffness,
   };
   const [dx, dz] = turn(0, rollForward(l), yaw);
+  l.rollAdvance = dz;
   l.x += dx;
   l.z += dz;
   l.y = sole(l).depth;
@@ -111,7 +121,9 @@ function pelvis(c, cycles, legs, distance) {
   }
   const supporting = Object.values(legs).filter((leg) => leg.contact);
   const hyper = envelope((f - otherOff) / (otherContact - otherOff));
-  let cap = Infinity;
+  let cap = Infinity,
+    swingLimit = Infinity,
+    anchorWeight = 0;
   // Both feet may impose different maximum hip heights in double support.
   // Preserve the two planted feet; retain the residual for inspection.
   // Anticipate landing and release toe-off continuously. Instantly adding
@@ -119,11 +131,11 @@ function pelvis(c, cycles, legs, distance) {
   for (const leg of Object.values(legs)) {
     if (leg.contact) continue;
     const edge = min(leg.u, 1 - leg.u);
-    if (edge < 0.45)
-      cap = min(
-        cap,
-        height(leg, A + B) + (0.28 * smooth(edge / 0.43) ** 2) / (1 - smooth((edge - 0.31) / 0.14)),
-      );
+    if (edge < 0.45) {
+      anchorWeight = 1 - swingBlend(leg.u);
+      swingLimit =
+        height(leg, A + B) + (0.28 * smooth(edge / 0.43) ** 2) / (1 - smooth((edge - 0.31) / 0.14));
+    }
   }
   // Only cross through extension when the pelvis can actually reach
   // the straight-leg pose. Otherwise an IK branch flip snaps the knee.
@@ -133,25 +145,41 @@ function pelvis(c, cycles, legs, distance) {
   for (const leg of supporting) {
     const v = leg.u;
     const base = curve(v, [
-      [0, 9],
-      [0.17, 17],
+      [0, 14],
+      [0.15, 17],
       [0.54, 6],
-      [0.76, 8],
+      [0.655, 9],
+      [0.82, 24 - 6 * leg.stiffness],
       [1, 40 - 17 * leg.stiffness],
     ]);
     const straight = height(leg, A + B);
-    if (leg.affected) extension = (hyper * smooth((cap - straight) / 0.14) * d.kneeHyperextension) / 100;
+    if (leg.affected)
+      extension = (hyper * smooth((swingLimit - straight) / 0.14) * d.kneeHyperextension) / 100;
     leg.targetKnee = rad * (base - (leg.affected ? (base + 11) * extension : 0));
     const weight = smooth(v / 0.2) * smooth((1 - v) / 0.2);
     goal += weight * height(leg, length(leg.targetKnee));
     total += weight;
     cap = min(cap, straight);
   }
-  const target = goal / total;
-  const ease = 0.005 * (1 - smooth(extension / 0.19));
+  // Prepare for the landing ankle height before the initial contact. A
+  // flat/forefoot landing can require a lower pelvis than a heel strike.
+  // Estimate the incoming hip at the midpoint of the planned footprints.
+  // At the switch into hyperextension, preserve the exact straight-leg
+  // height. Lowering the hip here would make the knee switch sides abruptly.
+  const allowPreparation = 1 - smooth(extension / 0.19);
+  let target = goal / total;
+  for (const leg of Object.values(legs)) {
+    if (leg.contact ? leg.u >= 0.2 : leg.u <= 0.55) continue;
+    const reach = d[leg.side + 'Step'] / 200 + leg.rollAdvance - halfHip * sin(4 * rad);
+    const landing = leg.y + sqrt(length(13 * rad) ** 2 - reach ** 2);
+    const preparation = leg.contact ? 1 - smooth(leg.u / 0.2) : smooth((leg.u - 0.55) / 0.45);
+    target -= allowPreparation * preparation * positive(target - landing, 0.002);
+  }
+  const ease = 0.005 * allowPreparation;
+  // A fully swinging leg no longer limits the pelvis to its old footprint.
+  cap = mix(cap, min(cap, swingLimit), anchorWeight);
   const gap = target - cap;
-  const margin = ease ? max(0, ease - Math.abs(gap)) ** 2 / (4 * ease) : 0;
-  hip.y = min(target, cap) - margin - 0.001 * clamp(ease / 0.005) * smooth(gap / 0.004);
+  hip.y = target - positive(gap, ease) - 0.001 * allowPreparation * smooth(gap / 0.004);
   for (const leg of Object.values(legs)) leg.hip[1] = hip.y + leg.dy;
   return {
     hip,
@@ -195,12 +223,15 @@ function swing(l, d) {
       [0, 3],
       [0.26, 17 - 5 * q],
       [0.55, 25 - 8 * q],
-      [0.75, 24 - 7 * q],
-      [1, 14],
+      [0.75, 18 - 3 * q],
+      [1, 12],
     ]);
   const shank = flex - thigh;
-  const lateral = sign(l.side) * rad * (l.affected ? d.circumduction * 0.085 : 0) * e;
+  // Hip sway must not drag the swing foot sideways. Solve the baseline
+  // angle to keep the ankle over its own track before adding abduction.
   const down = A * cos(thigh) + B * cos(shank);
+  const baseline = Math.asin((trackX(l.side) - l.hip[0]) / down);
+  const lateral = baseline + sign(l.side) * rad * (l.affected ? d.circumduction * 0.065 : 0) * e;
   const [dx, dz] = turn(down * sin(lateral), A * sin(thigh) - B * sin(shank), l.kneeYaw);
   const ankle = [l.hip[0] + dx, l.hip[1] - down * cos(lateral), l.hip[2] + dz];
   // Relative dorsiflexion in the sagittal plane. Keep the added drop separate
@@ -215,12 +246,12 @@ function swing(l, d) {
       [1, 3],
     ]);
   const drop = l.affected ? ((rad * 17 * d.toeClearance) / 100) * e : 0;
-  const w = smooth(u / 0.25) * smooth((1 - u) / 0.31);
+  const w = swingBlend(u);
   l.pitch = mix(l.pitch, shank - dorsiflex + drop, w);
   l.toeBend = mix(l.toeBend, 0, w);
   l.x = mix(l.x, ankle[0], w);
   // Smoothly leave the toe pivot and settle onto the new contact.
-  l.y = mix(l.y, ankle[1], w) + 0.018 * envelope(u / 0.25) + 0.011 * envelope((1 - u) / 0.31);
+  l.y = mix(l.y, ankle[1], w) + 0.018 * envelope(u / 0.25) + 0.007 * envelope((1 - u) / 0.42);
   l.z = mix(l.z, ankle[2], w);
   l.requestedKnee = flex;
   const depth = sole(l).depth;
@@ -230,8 +261,8 @@ function swing(l, d) {
   const need = l.hip[1] - l.dy - reachable;
   // Leave a small, smoothly introduced flexion margin at full extension.
   const margin = 0.005 * edge;
-  const lift = max(0, need) + (margin ? max(0, margin - Math.abs(need)) ** 2 / (4 * margin) : 0);
-  l.correction = max(0, -l.rawClearance, lift);
+  const lift = positive(need, margin);
+  l.correction = lift + positive(-l.rawClearance - lift, 0.001 * edge);
   l.y += l.correction;
   if (w === 1 && l.correction === 0) {
     const [x, z] = turn(A * cos(thigh) * sin(lateral), A * sin(thigh), l.kneeYaw);

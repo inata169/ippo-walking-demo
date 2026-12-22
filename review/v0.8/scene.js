@@ -675,9 +675,10 @@ export function createScene(container, config) {
   trace.frustumCulled = false;
   trace.renderOrder = 2;
   trace.visible = false;
-  scene.add(trace);
+  const previousTrace = trace.clone();
+  previousTrace.material = trace.material.clone();
+  scene.add(trace, previousTrace);
   let traceConfig,
-    traceStart,
     tracePoint = 'toe',
     example = 'usual';
   const contactRing = new THREE.Mesh(
@@ -693,22 +694,35 @@ export function createScene(container, config) {
     dirty = true;
   }
   function updateTrace(c, cycles) {
-    const start = Math.floor(cycles);
-    if (!trace.visible || (traceConfig === c && traceStart === start)) return;
-    traceConfig = c;
-    traceStart = start;
+    if (!trace.visible) return;
     const off = timingFor(c).affected;
-    const matrix = new THREE.Matrix4();
-    for (let i = 0; i < trace.count; i++) {
-      const leg = samplePose(c, start + off + ((1 - off) * i) / (trace.count - 1), example)[c.side];
-      trace.setMatrixAt(i, matrix.makeTranslation(...marker(leg, tracePoint)));
+    // Cache one local trajectory. At heel strike the old dots remain at their
+    // ground coordinates, then dissolve into the next path during stance.
+    if (traceConfig !== c) {
+      traceConfig = c;
+      const matrix = new THREE.Matrix4();
+      for (let i = 0; i < trace.count; i++) {
+        const leg = samplePose(c, off + ((1 - off) * i) / (trace.count - 1), example)[c.side];
+        matrix.makeTranslation(...marker(leg, tracePoint));
+        trace.setMatrixAt(i, matrix);
+        previousTrace.setMatrixAt(i, matrix);
+      }
+      trace.instanceMatrix.needsUpdate = previousTrace.instanceMatrix.needsUpdate = true;
     }
-    trace.instanceMatrix.needsUpdate = true;
+    const start = Math.floor(cycles);
+    const stride = (c.detail.leftStep + c.detail.rightStep) / 100;
+    const t = THREE.MathUtils.smoothstep((cycles - start) / off, 0.12, 0.75);
+    trace.position.z = start * stride;
+    previousTrace.position.z = (start - 1) * stride;
+    trace.material.opacity = 0.85 * t;
+    previousTrace.material.opacity = 0.85 * (1 - t);
+    previousTrace.visible = t < 1;
   }
   function showTrace(visible, point) {
     tracePoint = point;
     traceConfig = null;
     trace.visible = visible;
+    previousTrace.visible = false;
     dirty = true;
     if (lastConfig) updateTrace(lastConfig, lastCycles);
   }
@@ -865,6 +879,7 @@ export function createScene(container, config) {
       shadowMap.dispose();
       contacts.dispose();
       trace.dispose();
+      previousTrace.dispose();
       renderer.dispose();
       if (container !== canvas) canvas.remove();
     },
