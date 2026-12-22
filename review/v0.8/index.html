@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#096755" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'sha256-tt/2V8aSD1lExPnefHrvU6kINvN9tJX979TNx79AP5Q='; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>一歩ずつ v0.8｜片麻痺の歩き方を3Dで見比べる</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./video.css" />
+    <link rel="stylesheet" href="./research.css" />
+    <script type="importmap">
+      { "imports": { "three": "../../assets/three.module.js" } }
+    </script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <h1>
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <g transform="rotate(-12 10 20)">
+              <path d="M7 29C6 24 1 21 5 16Q12 10 16 18C18 22 13 24 14 28ZM7 31H14C16 39 7 39 7 34Z" />
+              <circle cx="12" cy="9" r="3" />
+              <circle cx="6" cy="10" r="2.2" />
+              <circle cx="2" cy="13" r="1.6" />
+            </g>
+            <g transform="translate(39 -4) scale(-1 1) rotate(-12 10 20)">
+              <path d="M7 29C6 24 1 21 5 16Q12 10 16 18C18 22 13 24 14 28ZM7 31H14C16 39 7 39 7 34Z" />
+              <circle cx="12" cy="9" r="3" />
+              <circle cx="6" cy="10" r="2.2" />
+              <circle cx="2" cy="13" r="1.6" />
+            </g></svg
+          >一歩ずつ <span>3D歩行モデル</span>
+        </h1>
+        <div class="flex">
+          <button id="compare" aria-expanded="false">
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="M10 9l5 3-5 3z" /></svg
+            >動画<span>と比較</span>
+          </button>
+          <button id="settings">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 7h5m5 0h8M3 17h10m5 0h3" />
+              <circle cx="10" cy="7" r="2.5" />
+              <circle cx="15" cy="17" r="2.5" /></svg
+            >設定
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="layout" id="layout">
+        <section class="panel" id="movie" hidden>
+          <label
+            >動画の基準脚
+            <select id="movieSide">
+              <option value="selected" id="videoSelection">選択脚</option>
+              <option value="left">左脚に固定</option>
+              <option value="right">右脚に固定</option>
+            </select></label
+          >
+          <p>動画の基準脚を固定すると、3Dの選択脚を変えても接地時刻を保てます。</p>
+          <div id="movieBody"></div>
+        </section>
+        <section class="panel" id="viewer" aria-label="歩行モデル">
+          <div id="stage">
+            <canvas id="world" aria-label="3D歩行モデル。ドラッグで回転、ピンチで拡大"></canvas>
+            <div class="tools">
+              <div id="views" class="flex" aria-label="視点">
+                <button data-view="side">横</button><button data-view="front">正面</button
+                ><button data-view="back">後ろ</button><button data-view="angle">斜め</button
+                ><button data-view="feet">足元</button>
+              </div>
+              <div class="flex" id="zoom">
+                <button aria-label="拡大" id="plus">＋</button><button aria-label="縮小" id="minus">−</button>
+              </div>
+            </div>
+            <div class="overlays flex">
+              <button id="bones" aria-pressed="false">骨格</button
+              ><button id="trace" aria-pressed="true">軌跡</button
+              ><button id="contact" aria-pressed="false">接地点</button>
+            </div>
+            <span id="overlayLabel" hidden></span>
+            <div id="legend" hidden></div>
+            <p hidden id="webglError">
+              3Dを表示できません。WebGL 2を有効にしてください。数値とグラフは引き続き使えます。
+            </p>
+          </div>
+          <div class="controls">
+            <button id="play" aria-label="再生">
+              <svg viewBox="0 0 24 24"><path d="M6 3L21 12L6 21Z" /></svg>
+            </button>
+            <div class="scrub">
+              <div class="between"><b id="phase">歩行周期</b><span id="percent"></span></div>
+              <div class="band"><span id="stance"></span><span id="swing"></span></div>
+              <input type="range" min="0" max="1000" step="1" id="seek" aria-label="歩行周期" />
+            </div>
+            <select id="rate" aria-label="再生速度">
+              <option value="0.1">0.1倍</option>
+              <option value="0.25">0.25倍</option>
+              <option value="0.5">0.5倍</option>
+              <option value="1" selected>1倍速</option>
+            </select>
+          </div>
+          <div class="measure">
+            <div>膝の曲がり<b id="knee"></b></div>
+            <div>つま先の高さ<b id="toe"></b></div>
+            <div>靴底の接触<b id="sole"></b></div>
+          </div>
+        </section>
+        <section class="panel" id="adjust">
+          <div class="between">
+            <h2>歩き方</h2>
+            <div class="side flex">
+              <button data-side="left">左脚</button><button data-side="right">右脚</button>
+            </div>
+          </div>
+          <h3>歩き方の見本</h3>
+          <div id="presets"></div>
+          <div id="primary"></div>
+          <div class="between" id="tuner">
+            <span>0〜100は見本の強調度です</span><button id="reset">リセット</button>
+          </div>
+          <div class="save"><button id="saveA">A に保存</button><button id="saveB">B に保存</button></div>
+          <div id="saved" hidden>
+            <div class="flex">
+              <button disabled id="useA">A を表示</button><button disabled id="useB">B を表示</button>
+            </div>
+            <div class="flex compare-row">
+              <label for="overlay">骨格を重ねる</label>
+              <select id="overlay">
+                <option value="">なし</option>
+                <option value="A" disabled>条件 A</option>
+                <option value="B" disabled>条件 B</option>
+              </select>
+            </div>
+            <p id="difference" hidden></p>
+            <p>同じ周期で切り替えます。保存枠は画面を閉じると消えます。</p>
+          </div>
+          <details class="extra">
+            <summary>足首・歩幅・体幹を調整</summary>
+            <div id="morePresets" class="flex"></div>
+            <div id="extra"></div>
+            <label><input type="checkbox" id="cane" />反対の手に杖を持つ</label>
+          </details>
+        </section>
+      </div>
+      <section class="panel lower" id="moments">
+        <div class="between">
+          <h2>場面を選んで止める</h2>
+          <span id="support"></span>
+        </div>
+        <div id="phases"></div>
+        <div class="flex jumps">
+          <button id="off">離地の直前</button><button id="peak">膝が最も曲がる</button
+          ><button id="low">遊脚中の足先の谷</button>
+        </div>
+        <p id="warning" role="status" hidden></p>
+        <p id="motionNote"></p>
+        <p>
+          各相の区切りはモデル上の目安です。つま先は靴の先端中央、接地点は床から0.5
+          mm未満の靴底外縁です。圧力や荷重は示しません。
+        </p>
+      </section>
+      <details class="panel lower" id="chartPanel">
+        <summary>研究データと膝の動きを比べる</summary>
+        <div id="chart"></div>
+      </details>
+      <details class="panel lower">
+        <summary>関節角度・接地時間・計算の補正を見る</summary>
+        <div class="measure info">
+          <div>足首の背屈目安<b id="ankle"></b></div>
+          <div>骨盤の左右傾斜<b id="pelvis"></b></div>
+          <div>靴底の最低高<b id="edge"></b></div>
+        </div>
+        <p id="timing"></p>
+        <p id="limits"></p>
+        <p>
+          背屈目安は足先の方向に沿った面で見た下腿と足部の相対角です。骨盤は本人の左が高いときが正、膝は反る方向が負です。極端な組み合わせでは姿勢が不自然になる場合があります。
+        </p>
+        <button id="csv">1周期のモデル値をCSV保存</button>
+      </details>
+      <footer>
+        一歩ずつ v0.8.0 α　観察と対話のための試作です。診断・訓練の指示・転倒予測には使えません。<br />
+        <a href="../v0.7/">動画の所見を比較する v0.7</a>　<a href="../../LICENSE">MIT</a>　<a
+          href="../../assets/THREE-LICENSE.txt"
+          >Three.js</a
+        >　<a href="../../docs/GAIT_DATA_V08.md">データ出典</a>
+      </footer>
+    </main>
+    <dialog id="prefs" aria-labelledby="title">
+      <div class="between">
+        <h2 id="title">設定</h2>
+        <button data-close aria-label="閉じる">×</button>
+      </div>
+      <h3>3Dの動き</h3>
+      <div class="flex"><button id="download">設定を保存</button><button id="upload">設定を開く</button></div>
+      <p>現在の動きと周期だけをJSONで保存します。動画や所見、比較用のA・B枠は含みません。</p>
+      <input type="file" accept=".json,application/json" id="file" hidden />
+      <h3>v0.7の所見</h3>
+      <div class="flex">
+        <button id="report">所見を開く</button><button disabled id="undoReport">反映を取り消す</button>
+      </div>
+      <p>選択脚と歩行相が合う項目から、3Dの調整候補を確認できます。</p>
+      <h3>表示と操作</h3>
+      <label
+        >軌跡の位置
+        <select id="point">
+          <option value="toe">つま先</option>
+          <option value="heel">かかと</option>
+          <option value="ankle">足首</option>
+        </select></label
+      >
+      <label><input type="checkbox" id="hand" />再生を右手側に配置</label>
+      <p id="error" role="alert"></p>
+    </dialog>
+    <dialog id="preview" aria-labelledby="previewTitle">
+      <h2 id="previewTitle">変更を確認</h2>
+      <div id="changes"></div>
+      <div class="flex">
+        <button data-close>キャンセル</button><button class="action" id="apply">反映する</button>
+      </div>
+    </dialog>
+    <div role="status" id="toast" hidden></div>
+  </body>
+</html>

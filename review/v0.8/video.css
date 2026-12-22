@@ -1,0 +1,103 @@
+.ipv {
+  min-width: 0;
+  color: #19324a;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.ipv [hidden],
+.ipv p:empty {
+  display: none;
+}
+.ipv .ipv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ipv .ipv-between {
+  justify-content: space-between;
+  color: #456275;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.ipv p,
+.ipv details {
+  margin: 8px 0;
+}
+.ipv small {
+  color: #456275;
+  font-size: 0.8rem;
+}
+.ipv details {
+  padding: 0;
+  border: 0;
+}
+.ipv summary {
+  padding: 8px 0;
+  cursor: pointer;
+  color: #08796f;
+  font-weight: 600;
+}
+.ipv video {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 40vh, 420px);
+  object-fit: contain;
+  margin: 10px 0;
+  border-radius: 12px;
+  background: #152736;
+}
+.ipv input[type='range'] {
+  margin: 4px 0;
+  width: 100%;
+  min-height: 30px;
+  accent-color: #08796f;
+}
+.ipv button {
+  min-height: 42px;
+  padding: 8px 10px;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  font-weight: 600;
+  border: 1px solid #c8d9df;
+  border-radius: 9px;
+  background: #fff;
+  color: #19324a;
+  cursor: pointer;
+}
+.ipv button:enabled:hover {
+  background: #e1f3f1;
+}
+.ipv .ipv-body button {
+  flex: 1 1 auto;
+}
+.ipv button[data-v='sync']:enabled {
+  color: white;
+  background: #08796f;
+  border-color: #08796f;
+}
+.ipv button:disabled {
+  color: #657681;
+  background: #f4f7f8;
+  cursor: default;
+}
+.ipv button[data-at] {
+  display: block;
+  white-space: normal;
+}
+.ipv button[data-at] span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.ipv .ipv-events {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 6px;
+}
+.ipv .ipv-events button {
+  padding-inline: 3px;
+}
