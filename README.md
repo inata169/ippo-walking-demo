@@ -8,13 +8,24 @@
 
 | やりたいこと | ブラウザーで開く | 使い方 |
 | --- | --- | --- |
+| 足先・膝・骨盤の連動を変更し、3D条件A/Bを重ねる | [試作版 v0.8.0 α](https://inata169.github.io/ippo-walking-demo/review/v0.8/) | [新しいモデルの使い方](review/v0.8/DEVELOPMENT.md) |
 | 歩き方を選び、杖の有無や歩幅を変えてみる | [公開版 v0.3](https://inata169.github.io/ippo-walking-demo/) | [基本操作](review/v0.3/DEVELOPMENT.md) |
-| 手元の動画と3Dを並べる、2件の観察記録を比べる | [最新レビュー版 v0.7.0](https://inata169.github.io/ippo-walking-demo/review/v0.7/) | [動画と記録の使い方](review/v0.7/DEVELOPMENT.md) |
+| 手元の動画と3Dを並べる、2件の観察記録を比べる | [レビュー版 v0.7.0](https://inata169.github.io/ippo-walking-demo/review/v0.7/) | [動画と記録の使い方](review/v0.7/DEVELOPMENT.md) |
 | つまずきの見本を再生する、体や足裏の感覚を記録する | [レビュー版 v0.6.4](https://inata169.github.io/ippo-walking-demo/review/v0.6/) | [感覚の記録と保存](review/v0.6/DEVELOPMENT.md) |
 
-サイトのトップは **v0.3** です。レビュー版は開発中の機能を試せる別ページです。
+サイトのトップは **v0.3** です。レビュー版は開発中の機能を試せる別ページです。開発ブランチの新しいページは、mainへの統合とGitHub Pagesの配信完了後に公開URLで開けます。
 
 > このデモは観察・対話のための試作です。診断、治療方針の決定、転倒リスクの判定には使えません。つまずく動きを実際に試したり、普段の補助具を外したりする必要はありません。
+
+## 骨盤を持ち上げると、つま先はどう変わる？（v0.8.0 α）
+
+[3Dの試作版](https://inata169.github.io/ippo-walking-demo/review/v0.8/)で「足先の下がり」を選び、**A に保存**します。周期81%のまま「骨盤の持ち上げ」のつまみを75にして、「骨格を重ねる」で条件Aを選んでください。紫の線が変更前の姿勢です。足元や後ろから同じ瞬間を見比べられます。
+
+![v0.8の3D歩行モデル。横から見た選択脚とつま先の軌跡、歩行周期、動きの見本と調整つまみ](docs/review-v08-viewer.png)
+
+脳卒中後50人の公開研究から集計した膝の角度も、画面下のグラフで確認できます。3Dの見本は合成した動きです。個人の歩き方の判定や、装具・訓練の効果の予測には使えません。
+
+手元で試す場合はWindowsで `start-review-v08.bat`、macOS・Linuxで `python3 start-review-v08.py` を実行してください。[詳しい操作](review/v0.8/DEVELOPMENT.md) · [歩行計算の仕組みと限界](docs/GAIT_MODEL_V08.md)
 
 ## 初めての方へ｜つま先の動きを見る
 
@@ -126,3 +137,5 @@ v0.7.0では、所見や動画の区間は自動保存されません。次に�
 ## ライセンス
 
 本プロジェクトのコードは [MIT License](LICENSE) で公開しています。利用・改変・再配布の際は著作権表示とライセンス文を残してください。同梱のThree.jsにも [MIT License](assets/THREE-LICENSE.txt) が適用されます。
+
+v0.8で使う公開歩行データの配布条件は [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.ja) です。Van Criekinge ら（2023）の[原著](https://doi.org/10.1038/s41597-023-02767-y)・[公開表](https://doi.org/10.6084/m9.figshare.24192495.v1)を参照し、[集計方法と利用上の注意](docs/GAIT_DATA_V08.md)を記載しています。研究者の監修や推奨を示すものではありません。
