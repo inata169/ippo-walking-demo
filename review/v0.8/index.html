@@ -85,6 +85,7 @@
               <button id="bones" aria-pressed="false">骨格</button
               ><button id="trace" aria-pressed="true">軌跡</button
               ><button id="contact" aria-pressed="false">接地点</button>
+              <button id="afo" aria-pressed="false" aria-label="選択脚に短下肢装具（AFO）を表示">AFO</button>
             </div>
             <span id="overlayLabel" hidden></span>
             <div id="legend" hidden></div>
@@ -123,7 +124,9 @@
           </div>
           <h3>歩き方の見本</h3>
           <div id="presets"></div>
+          <div id="vaultExample"></div>
           <div id="primary"></div>
+          <p>伸び上がりでは、選択脚を振り出す間に、支える反対脚のかかとが通常の蹴り出しより早く上がります。</p>
           <div class="between" id="tuner">
             <span>0〜100は見本の強調度です</span><button id="reset">リセット</button>
           </div>
@@ -163,6 +166,7 @@
         </div>
         <p id="warning" role="status" hidden></p>
         <p id="motionNote"></p>
+        <p id="afoNote" hidden>水色は選択脚の短下肢装具（AFO）の模式図です。表示だけを切り替えます。装具の効果や適合性は判定できません。</p>
         <p>
           各相の区切りはモデル上の目安です。つま先は靴の先端中央、接地点は床から0.5
           mm未満の靴底外縁です。圧力や荷重は示しません。

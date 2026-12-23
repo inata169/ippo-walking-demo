@@ -341,11 +341,16 @@ input[type='range'] {
   line-height: 1.35;
   min-height: 85px;
 }
+#vaultExample button {
+  width: 100%;
+  margin-top: 9px;
+}
 #presets svg {
   width: 38px;
   height: 38px;
   color: var(--teal);
 }
+#vaultExample button[aria-pressed='true'],
 #presets button[aria-pressed='true'],
 #phases button[aria-pressed='true'] {
   background: var(--wash);

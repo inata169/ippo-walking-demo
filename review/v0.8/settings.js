@@ -3,6 +3,7 @@ import { decodeSettings } from '../v0.6/settings.js';
 export const fields = [
   ...DETAIL_FIELDS.filter((f) => f.id !== 'reducedSupport'),
   ...[
+    ['vaulting', '反対脚の伸び上がり', 0, 100, 0, ''],
     ['footYaw', '足先の向き（＋は外）', -25, 30, 0, '°'],
     ['hipTurn', '膝の向き（＋は外）', -20, 25, 0, '°'],
     ['contactPitch', '接地時の足先（＋は下向き）', -16, 20, -9, '°'],
@@ -35,12 +36,13 @@ export const presets = [
   ['反張膝', { kneeHyperextension: 85 }, 'side'],
   ['外側から接地', { contactPitch: 10, footRoll: 70, toeClearance: 40 }, 'feet'],
   ['短い立脚', { otherContact: 39, toeOff: 53 }, 'front'],
+  ['反対脚の伸び上がり', { vaulting: 75 }, 'side'],
 ];
 export function encode(c, fraction) {
   return JSON.stringify(
     {
       format: 'ippo-walking-settings',
-      version: 3,
+      version: 4,
       phase: fraction,
       config: { side: c.side, cane: c.cane, detail: c.detail },
     },
@@ -52,19 +54,20 @@ export function decode(text) {
   if (text.length > 20000) throw Error('動きの設定ファイルが大きすぎます。');
   const data = JSON.parse(text);
   if (data?.format !== 'ippo-walking-settings') throw Error('動きの設定JSONを選んでください。');
-  if (data.version === 3) {
+  if (data.version === 3 || data.version === 4) {
     const { phase, config: c } = data;
     if (
       !Number.isFinite(phase) ||
       phase < 0 ||
       phase > 1 ||
       !c?.detail ||
-      !fields.every((f) => Object.hasOwn(c.detail, f.id)) ||
+      !fields.every((f) => (data.version === 3 && f.id === 'vaulting') || Object.hasOwn(c.detail, f.id)) ||
       !c.side ||
       typeof c.cane !== 'boolean'
     )
       throw Error('設定項目または周期が不正です。');
-    return { config: config(c.detail, c.side, c.cane), fraction: phase };
+    const detail = data.version === 3 ? { ...c.detail, vaulting: 0 } : c.detail;
+    return { config: config(detail, c.side, c.cane), fraction: phase };
   }
   const old = decodeSettings(text),
     c = old.config;

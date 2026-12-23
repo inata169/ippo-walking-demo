@@ -1,3 +1,5 @@
+import { buildAfo } from './afo.js';
+import { legSurface } from './leg-surface.js';
 import { pads, solePoint, marker } from './foot.js';
 import * as THREE from 'three';
 import { OrbitControls } from '../../assets/OrbitControls.js';
@@ -264,27 +266,8 @@ export function buildAvatar(scene) {
   for (const side of ['right', 'left']) {
     const sign = side === 'right' ? -1 : 1;
 
-    const thigh = form(scene, navy, [
-      [-0.15, 0],
-      [-0.1, 0.065],
-      [0, 0.087],
-      [0.22, 0.091],
-      [0.46, 0.082],
-      [0.76, 0.065],
-      [0.97, 0.06],
-      [1.08, 0.046],
-      [1.12, 0],
-    ]);
-    const shin = form(scene, light, [
-      [0, 0.052],
-      [0.15, 0.059],
-      [0.32, 0.065],
-      [0.48, 0.06],
-      [0.74, 0.043],
-      [0.93, 0.036],
-      [1, 0.04],
-    ]);
-    const knee = oval(scene, blue, 0, 0, 0, 0.062, 0.061, 0.064);
+    const surface = legSurface();
+    const sleeve = mesh(surface.geometry, [navy, light]);
     const foot = group(),
       front = group(foot);
     front.position.set(0, -0.063, 0.104);
@@ -333,10 +316,14 @@ export function buildAvatar(scene) {
     // A narrow cuff distinguishes the shoe and ankle from the trouser leg.
     form(foot, white, [
       [-0.003, 0.042],
-      [0.037, 0.043],
-      [0.038, 0.032],
+      [0.023, 0.044],
+      [0.028, 0.039],
     ]);
-    legs[side] = { thigh, shin, knee, foot, front, toe, stripe };
+    const afo = buildAfo(group(), group(foot), mesh, material);
+    afo.shank.name = 'afo-shank-' + side;
+    afo.shoe.name = 'afo-shoe-' + side;
+    afo.shank.visible = afo.shoe.visible = false;
+    legs[side] = { sleeve, surface, foot, front, toe, stripe, afo };
     const upper = group();
     form(upper, blue, [
       [-0.21, 0],
@@ -429,7 +416,7 @@ export function buildAvatar(scene) {
     dot.position.copy(position);
     dot.scale.setScalar(0.011);
   }
-  const clothing = new Set(meshes.map((m) => m.material));
+  const clothing = new Set(meshes.flatMap((m) => m.material));
   function showSkeleton(enabled) {
     skeleton.visible = enabled;
     for (const mat of clothing) {
@@ -438,6 +425,10 @@ export function buildAvatar(scene) {
       mat.depthWrite = !enabled;
       mat.needsUpdate = true;
     }
+  }
+  let showBrace = false;
+  function showAfo(enabled) {
+    showBrace = enabled;
   }
   function update(p, c) {
     const { h, waist, thorax, skull, pelvisRotation, chestRotation, bodyPoint } = trunkPose(p);
@@ -461,15 +452,16 @@ export function buildAvatar(scene) {
         a = V(s.x, s.y, s.z),
         hip = V(...s.hip),
         k = V(...s.knee);
-      orient(leg.thigh, hip, k);
-      orient(leg.shin, k, a);
-      leg.knee.position.copy(k);
+      leg.sleeve.position.copy(k);
+      leg.surface.update(hip, k, a, s.kneeYaw);
       leg.foot.position.copy(a);
       leg.foot.rotation.set(s.pitch, s.yaw, s.roll, 'YXZ');
       leg.front.rotation.x = s.toeBend;
+      leg.afo.shank.visible = leg.afo.shoe.visible = showBrace && s.affected;
+      if (leg.afo.shank.visible) leg.afo.update(a, k, s.kneeYaw, leg.foot.quaternion);
       leg.stripe.material = s.affected ? orange : blue;
-      leg.shin.material = s.affected ? orange : light;
-      leg.knee.material = leg.toe.material = s.affected ? orange : blue;
+      leg.sleeve.material[1] = s.affected ? orange : light;
+      leg.toe.material = s.affected ? orange : blue;
       const detail = s.affected && c.mode === 'detail' ? c.detail : null;
       const elevation = (detail?.shoulderRaise ?? 0) * 0.00037;
       const arm = arms[side],
@@ -534,7 +526,7 @@ export function buildAvatar(scene) {
     cane.visible = c.cane;
     cane.position.set(p.cane.x, p.cane.y, p.cane.z);
   }
-  return { update, meshes, showSkeleton };
+  return { update, meshes, showSkeleton, showAfo };
 }
 export function createScene(container, config) {
   const canvas = container.tagName === 'CANVAS' ? container : document.createElement('canvas');
@@ -853,6 +845,11 @@ export function createScene(container, config) {
     setExample,
     showTrace,
     showReference,
+    showAfo(enabled) {
+      avatar.showAfo(enabled);
+      if (pose && lastConfig) avatar.update(pose, lastConfig);
+      dirty = true;
+    },
     showSkeleton(enabled) {
       avatar.showSkeleton(enabled);
       if (pose && lastConfig) avatar.update(pose, lastConfig);
@@ -872,7 +869,8 @@ export function createScene(container, config) {
         materials = new Set();
       scene.traverse((node) => {
         if (node.geometry) geometries.add(node.geometry);
-        if (node.material) materials.add(node.material);
+        if (Array.isArray(node.material)) node.material.forEach((mat) => materials.add(mat));
+        else if (node.material) materials.add(node.material);
       });
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();

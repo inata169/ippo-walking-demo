@@ -286,6 +286,50 @@ test('motion-only settings round trip and reject out-of-range, incomplete or ill
   }
 });
 
+test('vaulting starts before push-off and preserves the planted forefoot on both sides', () => {
+  for (const side of sides) {
+    const other = side === 'left' ? 'right' : 'left';
+    for (const d of [{}, { otherContact: 39, toeOff: 53 }, { otherContact: 62, toeOff: 65, otherOff: 24 }]) {
+      const base = config(d, side);
+      const raised = config({ ...d, vaulting: 100 }, side);
+      const { toeOff } = events(base);
+      let travel = 0, previous;
+      for (let i = 0; i <= 500; i++) {
+        const t = toeOff + (1 - toeOff) * i / 500;
+        const p = samplePose(raised, t), foot = p[other];
+        assert.ok(foot.contact);
+        if (foot.pitch <= 0) continue;
+        const point = marker(foot, 'toe');
+        near(point[1], 0, 1e-6);
+        if (previous) travel += distance(point, previous);
+        previous = point;
+      }
+      assert.ok(previous && travel < 0.003, 'forefoot travel: ' + travel);
+      for (const t of [0, 0.12, toeOff - 0.01, toeOff, 1, 1.04])
+        assert.deepEqual(samplePose(raised, t), samplePose(base, t));
+      const t = (1 + toeOff) / 2;
+      const a = samplePose(base, t), b = samplePose(raised, t);
+      assert.ok(b.hip.y > a.hip.y && b[side].toeHeight > a[side].toeHeight);
+      near(a.pelvicRoll, b.pelvicRoll);
+      near(a[side].x, b[side].x);
+      if (!d.toeOff) {
+        near(marker(a[other], 'heel')[1], 0);
+        assert.ok(marker(b[other], 'heel')[1] > 0.05);
+      }
+    }
+  }
+});
+
+test('version 3 settings restore original motion and version 4 requires vaulting', () => {
+  const c = config({ vaulting: 75 });
+  const data = JSON.parse(encode(c, 0.81));
+  assert.equal(decode(JSON.stringify(data)).config.detail.vaulting, 75);
+  delete data.config.detail.vaulting;
+  assert.throws(() => decode(JSON.stringify(data)));
+  data.version = 3;
+  assert.deepEqual(decode(JSON.stringify(data)).config, config());
+});
+
 test('legacy motion files from the original v0.5 and v0.6 encoders remain readable', () => {
   for (const save of [saveV05, saveV06]) {
     const original = { mode: 'detail', side: 'left', cane: false, detail: { stepLength: 36, hipHiking: 60 } };
