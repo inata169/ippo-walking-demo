@@ -38,14 +38,18 @@ export function legSurface() {
   const thigh = new Vector3(), shank = new Vector3(), axis = new Vector3();
   const center = new Vector3(), lateral = new Vector3(), forward = new Vector3();
   const point = new Vector3();
-  function update(hip, knee, ankle, yaw) {
+  function update(hip, knee, ankle, yaw, fit = false) {
+    // The measured examples have different segment lengths. Fit the trouser
+    // profile to their endpoints, keeping the original demo path unchanged.
+    const above = fit ? hip.distanceTo(knee) / 0.465 : 1;
+    const below = fit ? knee.distanceTo(ankle) / 0.455 : 1;
     thigh.subVectors(knee, hip).normalize();
     shank.subVectors(ankle, knee).normalize();
     // Blend the section normals through the knee, not the joint positions.
     // Vertices are relative to the knee to keep precision during long walks.
     for (let r = 0; r < profile.length; r++) {
       const [d, width, front, back] = profile[r];
-      center.copy(d < 0 ? thigh : shank).multiplyScalar(d / 1000);
+      center.copy(d < 0 ? thigh : shank).multiplyScalar((d / 1000) * (d < 0 ? above : below));
       axis.copy(thigh).lerp(shank, Math.max(0, Math.min(1, 0.5 + d / 130))).normalize();
       lateral.set(Math.cos(yaw), 0, -Math.sin(yaw)).projectOnPlane(axis).normalize();
       forward.crossVectors(axis, lateral);

@@ -15,7 +15,7 @@ function trunkPose(p) {
     new THREE.Euler(p.pelvicPitch, p.pelvicYaw, p.pelvicRoll, 'YZX'),
   );
   const chestRotation = new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(p.forwardLean, -p.pelvicYaw * 0.5, -p.lean),
+    new THREE.Euler(p.forwardLean, p.chestYaw ?? -p.pelvicYaw * 0.5, -p.lean),
   );
   const lower = pelvisRotation.clone().slerp(chestRotation, 0.45);
   const waist = V(0, 0.127, 0).applyQuaternion(lower).add(h);
@@ -437,7 +437,7 @@ export function buildAvatar(scene) {
     body.quaternion.copy(chestRotation);
     body.position.copy(bodyPoint(0, 0));
     head.position.copy(skull);
-    head.rotation.set(0.24 * p.event.lean, -p.pelvicYaw * 0.5, -p.lean * 0.4);
+    head.rotation.set(0.24 * p.event.lean, p.chestYaw ?? -p.pelvicYaw * 0.5, -p.lean * 0.4);
     if (skeleton.visible) {
       boneIndex = pointIndex = 0;
       link(h, waist);
@@ -453,7 +453,7 @@ export function buildAvatar(scene) {
         hip = V(...s.hip),
         k = V(...s.knee);
       leg.sleeve.position.copy(k);
-      leg.surface.update(hip, k, a, s.kneeYaw);
+      leg.surface.update(hip, k, a, s.kneeYaw, p.measured);
       leg.foot.position.copy(a);
       leg.foot.rotation.set(s.pitch, s.yaw, s.roll, 'YXZ');
       leg.front.rotation.x = s.toeBend;
@@ -468,7 +468,11 @@ export function buildAvatar(scene) {
         shoulder = bodyPoint(sign * 0.21, 0.398 + elevation);
       arm.band.material = s.affected ? orange : light;
       let elbow, hand;
-      if (c.cane && p.cane.side === side) {
+      if (s.arm) {
+        // Use measured limb directions on the same jacket and arm lengths.
+        elbow = shoulder.clone().add(V(...s.arm.upper).setLength(0.29));
+        hand = elbow.clone().add(V(...s.arm.lower).setLength(0.28));
+      } else if (c.cane && p.cane.side === side) {
         const tip = V(p.cane.x, p.cane.y, p.cane.z);
         // Keep a rigid cane and incline it toward the shoulder when needed.
         const axis = shoulder.clone().sub(tip);
@@ -520,11 +524,11 @@ export function buildAvatar(scene) {
       }
       arm.elbow.position.copy(elbow);
       arm.hand.position.copy(hand);
-      if (c.cane && p.cane.side === side) arm.hand.rotation.set(1.35, 0, 0);
+      if (c.cane && p.cane?.side === side) arm.hand.rotation.set(1.35, 0, 0);
       else arm.hand.quaternion.setFromUnitVectors(V(0, -1, 0), hand.clone().sub(elbow).normalize());
     }
-    cane.visible = c.cane;
-    cane.position.set(p.cane.x, p.cane.y, p.cane.z);
+    cane.visible = c.cane && !!p.cane;
+    if (p.cane) cane.position.set(p.cane.x, p.cane.y, p.cane.z);
   }
   return { update, meshes, showSkeleton, showAfo };
 }

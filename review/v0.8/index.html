@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./video.css" />
     <link rel="stylesheet" href="./research.css" />
+    <link rel="stylesheet" href="./walk-atlas.css" />
     <script type="importmap">
       { "imports": { "three": "../../assets/three.module.js" } }
     </script>
@@ -38,6 +39,10 @@
           >一歩ずつ <span>3D歩行モデル</span>
         </h1>
         <div class="flex">
+          <button id="openWalks" aria-haspopup="dialog" aria-label="48人の歩行図鑑">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg>
+            <span>48人の</span>歩行図鑑
+          </button>
           <button id="compare" aria-expanded="false">
             <svg viewBox="0 0 24 24">
               <rect x="2" y="4" width="20" height="16" rx="3" />
@@ -198,6 +203,112 @@
         >　<a href="../../docs/GAIT_DATA_V08.md">データ出典</a>
       </footer>
     </main>
+    <dialog id="walkAtlas" aria-labelledby="atlasTitle">
+      <div class="between atlas-head">
+        <h2 id="atlasTitle">48人の歩行図鑑</h2>
+        <div class="atlas-modes" role="group" aria-label="図鑑の表示">
+          <button data-mode="pair">見比べる</button>
+          <button data-mode="solo">実測例だけ</button>
+          <button data-mode="history">私の歩み</button>
+        </div>
+        <button id="atlasClose">調整に戻る</button>
+      </div>
+      <div class="atlas-body">
+        <div class="atlas-layout">
+          <section class="atlas-left" aria-label="歩き方の再生">
+            <div class="atlas-stage">
+              <div class="flex atlas-views" role="group" aria-label="共通の視点">
+                <button data-angle="side">横</button><button data-angle="front">正面</button>
+                <button data-angle="back">後ろ</button><button data-angle="angle">斜め</button>
+                <button data-angle="feet">足元</button>
+              </div>
+              <div id="atlasNames" class="atlas-labels"></div>
+              <canvas id="atlasCanvas" aria-label="歩行の3D比較。ドラッグで回転、ピンチで拡大"></canvas>
+              <p id="atlasError" role="alert" hidden>3Dを表示できません。WebGL 2を有効にしてください。数値は下の表で比較できます。</p>
+              <div id="atlasSupport" class="atlas-labels"></div>
+            </div>
+            <div class="atlas-controls">
+              <button class="action" id="atlasPlay">再生</button>
+              <div class="scrub">
+                <div class="between"><span id="atlasClock"></span><b id="atlasPercent"></b></div>
+                <input type="range" min="0" max="1000" step="1" id="atlasSeek" aria-label="図鑑の歩行周期" />
+              </div>
+              <select id="atlasRate" aria-label="図鑑の再生速度">
+                <option value="0.25">0.25倍</option><option value="0.5" selected>0.5倍</option>
+                <option value="1">1倍速</option>
+              </select>
+            </div>
+            <div class="between atlas-under">
+              <span id="atlasLegend"></span>
+              <label><input id="atlasLoop" type="checkbox" />繰り返す</label>
+            </div>
+            <div id="atlasBrowse" class="between">
+              <button id="atlasPrev">前へ</button>
+              <b id="atlasPosition" aria-live="polite"></b>
+              <button id="atlasNext">次へ</button>
+            </div>
+            <div class="atlas-actions" id="atlasActions">
+              <button id="atlasRecord">現在の設定を記録</button>
+              <button class="action" id="atlasSetGoal">実測例を目標に保存</button>
+            </div>
+            <p id="atlasStatus" role="status"></p>
+            <div class="atlas-table">
+              <table id="atlasMetrics" aria-label="各歩行の1周期の特徴"></table>
+              <p id="atlasAlignment"></p>
+            </div>
+          </section>
+          <section class="atlas-right" aria-label="実測例の選択と記録">
+            <div id="atlasLibrary">
+              <div class="atlas-picker">
+                <h3>現在の設定に近い3例</h3>
+                <div id="atlasNear" class="atlas-options"></div>
+                <div class="between atlas-sort">
+                  <label for="atlasSort">並べ替え</label>
+                  <select id="atlasSort"><option value="near">近い順</option></select>
+                  <button id="atlasDirection">昇順</button>
+                </div>
+                <button id="atlasNearestMetric" hidden></button>
+              </div>
+              <div class="atlas-index">
+                <div id="atlasListHead" class="atlas-row"></div>
+                <div id="atlasList" role="group" aria-label="48人の実測例"></div>
+                <p>例番号は固定です。並び順は麻痺の重さや回復の順序を示しません。</p>
+              </div>
+            </div>
+            <div id="atlasHistory" hidden>
+              <h3>過去の設定</h3>
+              <p id="atlasEmpty">「現在の設定を記録」でこの端末に保存できます。調整後に開くと、以前の設定と並べて再生できます。</p>
+              <div id="atlasSaved">
+                <select id="atlasPast" aria-label="記録した日時"></select>
+                <div class="atlas-actions">
+                  <button id="atlasRestore">調整画面に反映</button>
+                  <button id="atlasDelete">この記録を削除</button>
+                </div>
+              </div>
+              <h3>目標の歩き方</h3>
+              <p id="atlasGoalName"></p>
+              <div class="atlas-actions">
+                <button id="atlasModelGoal">現在の設定を目標に保存</button>
+                <button id="atlasClearGoal">目標を解除</button>
+              </div>
+              <p>このブラウザーに設定を最大20件、目標を1件保存します。動画や所見は保存しません。</p>
+              <p>「見比べる」で実測例を選んで目標にすることもできます。</p>
+            </div>
+            <div class="atlas-note">
+              <b>麻痺側の表記について</b>
+              <p>48人全員でPは記録上の病変側と同じ左右でした。臨床上の麻痺側を確認できないため、配布元のP・Nを使います。</p>
+            </div>
+            <details id="atlasAbout">
+              <summary>実測例と近さの計算について</summary>
+              <p>脳卒中後48人の343周期から、各人の代表的な1周期を選びました。裸足の計測を共通の服と靴で表現した近似です。繰り返し時に姿勢が変わることがあります。</p>
+              <p>速度、両脚支持率、両膝の角度と両足首の横・上下の軌跡を比較します。Pは選択脚、Nは反対脚に対応させます。現在の設定はご本人の計測値ではありません。</p>
+              <p>歩行速度は代表周期の値です。速さや順位だけで目標を決めず、生活で実現したいことを理学療法士と相談してください。</p>
+              <p>Van Criekinge ら（2023）　<a href="../../docs/GAIT_DATA_V08.md" target="_blank" rel="noopener">計測条件と限界</a></p>
+            </details>
+          </section>
+        </div>
+      </div>
+    </dialog>
     <dialog id="prefs" aria-labelledby="title">
       <div class="between">
         <h2 id="title">設定</h2>

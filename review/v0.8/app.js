@@ -48,6 +48,22 @@ try {
   console.warn(err);
 }
 const current = () => ({ c, f: fraction() });
+// Load the 48 motion examples only when the atlas is opened.
+let atlas;
+$('openWalks').onclick = async () => {
+  pause();
+  $('openWalks').disabled = true;
+  try {
+    atlas ??= (await import('./walk-atlas.js')).setupAtlas(load);
+    $('openWalks').disabled = false;
+    atlas.open(c);
+  } catch (err) {
+    console.error(err);
+    toast('歩行図鑑を開けませんでした。データを確認して再読み込みしてください。');
+  } finally {
+    $('openWalks').disabled = false;
+  }
+};
 const trace = () => scene?.showTrace($('trace').getAttribute('aria-pressed') === 'true', $('point').value);
 setupFiles({ current, pause, load, toast, trace });
 function pause() {
@@ -336,3 +352,12 @@ load(c, cycles, 0);
 camera(view);
 trace();
 requestAnimationFrame(draw);
+
+function openLinkedAtlas() {
+  if (location.hash === '#walks' && !$('walkAtlas').open) $('openWalks').click();
+}
+window.addEventListener('hashchange', openLinkedAtlas);
+$('walkAtlas').addEventListener('close', () => {
+  if (location.hash === '#walks') history.replaceState(history.state, '', location.pathname + location.search);
+});
+openLinkedAtlas();

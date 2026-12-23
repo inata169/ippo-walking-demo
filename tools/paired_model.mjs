@@ -14,10 +14,14 @@ function model(speed) {
   if (cm < step.min || cm > step.max) return null;
   const c = config({ leftStep: cm, rightStep: cm, cadence });
   const { otherOff, otherContact, toeOff } = events(c);
+  const support = otherOff + (toeOff - otherContact);
   const poses = Array.from({ length: 1001 }, (_, i) => samplePose(c, i / 1000));
   return {
-    double_support_pct: 100 * (otherOff + toeOff - otherContact),
+    double_support_s: support * 120 / cadence,
+    double_support_pct: 100 * support,
+    opposite_to_pct: 100 * otherOff,
     opposite_ic_pct: 100 * otherContact,
+    selected_to_pct: 100 * toeOff,
     P_peak_knee_deg: Math.max(...poses.map((p) => degrees(p.right.kneeAngle))),
     N_peak_knee_deg: Math.max(...poses.map((p) => degrees(p.left.kneeAngle))),
   };
