@@ -69,7 +69,15 @@ function legAt(c, cycles, side, timing, stride) {
   const v = contact ? u : u < 0.5 ? 1 : 0;
   const initial = affected ? d.contactPitch : defaults.contactPitch;
   const stiffness = affected ? d.stiffKnee / 100 : 0;
-  const pitch = rad * (initial * (1 - smooth(v / 0.2)) + (31 - 15 * stiffness) * smooth((v - 0.61) / 0.39));
+  // Raise the opposite heel only during selected swing, once the foot
+  // has settled. Keep the ordinary late push-off and both anchors intact.
+  const swingTime = (phase(cycles) - timing.affected) / (1 - timing.affected);
+  const extra =
+    !affected && contact && d.vaulting && swingTime > 0
+      ? 16 * (d.vaulting / 100) * envelope(swingTime) * smooth((v - 0.2) / 0.1)
+      : 0;
+  const pitch =
+    rad * (initial * (1 - smooth(v / 0.2)) + (31 - 15 * stiffness) * smooth((v - 0.61) / 0.39) + extra);
   const yaw = affected ? s * rad * d.footYaw : 0;
   const kneeYaw = affected ? s * rad * d.hipTurn : 0;
   const l = {

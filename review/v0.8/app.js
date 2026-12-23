@@ -2,6 +2,7 @@ import { $, node, button, pressed } from '../v0.7/ui.js';
 import { createScene } from './scene.js';
 import { config, fields, presets, defaults } from './settings.js';
 import { stages, videoCycle } from './events.js';
+import { marker } from './foot.js';
 import { samplePose } from './gait.js';
 import { setupResearch } from './research-view.js';
 import { setupVideo } from './video.js';
@@ -81,6 +82,13 @@ document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => camer
 $('plus').onclick = () => scene?.zoom(0.84);
 $('minus').onclick = () => scene?.zoom(1 / 0.84);
 const on = (id) => $(id).getAttribute('aria-pressed') === 'true';
+$('afo').onclick = () => {
+  const visible = !on('afo');
+  pressed($('afo'), visible);
+  scene?.showAfo(visible);
+  $('afoNote').hidden = !visible;
+  if (visible) toast('選択脚に短下肢装具（AFO）を表示します。動きは変わりません。');
+};
 for (const id of ['bones', 'trace', 'contact'])
   $(id).onclick = () => {
     pressed($(id), !on(id));
@@ -113,7 +121,7 @@ const presetButtons = presets.map(([name, detail, angle], i) => {
     const d = { ...detail };
     for (const id of ['leftStep', 'rightStep', 'cadence']) d[id] = c.detail[id];
     const next = config(d, c.side, c.cane);
-    load(next, [0.96, 0.81, 0.74, 0.81, 0.81, 0.31, 0, 0.42][i], i);
+    load(next, [0.96, 0.81, 0.74, 0.81, 0.81, 0.31, 0, 0.42, 0.81][i], i);
     camera(angle);
   });
   if (i < 6) {
@@ -126,7 +134,8 @@ const presetButtons = presets.map(([name, detail, angle], i) => {
         '"/></svg>',
     );
   }
-  $(i < 6 ? 'presets' : 'morePresets').append(b);
+  if ('vaulting' in detail) $('vaultExample').append(b);
+  else $(i < 6 ? 'presets' : 'morePresets').append(b);
   return b;
 });
 const params = new Map();
@@ -134,6 +143,7 @@ const primary = {
   toeClearance: 'つま先の下がり',
   stiffKnee: '膝の曲げにくさ',
   hipHiking: '骨盤の持ち上げ',
+  vaulting: '反対脚の伸び上がり',
   circumduction: '分回し',
 };
 const names = { kneeHyperextension: '膝の反り返り', trunkLean: '上体の横傾き' };
@@ -280,7 +290,10 @@ function draw(now) {
     measure('toe', Math.max(0, l.toeHeight) * 1000, 'mm');
     $('sole').textContent = l.contactName;
     if (reference) {
-      const ref = samplePose(reference, cycles)[reference.side];
+      const other = c.side === 'right' ? 'left' : 'right';
+      const baseline = samplePose(reference, cycles);
+      const ref = baseline[reference.side];
+      const heelDiff = marker(p[other], 'heel')[1] - marker(baseline[other], 'heel')[1];
       const signed = (x) => (x > 0 ? '+' : '') + x.toFixed(1);
       $('difference').textContent =
         c.side !== reference.side
@@ -289,7 +302,11 @@ function draw(now) {
             $('overlay').value +
             '　膝 ' +
             signed(degrees(l.kneeAngle - ref.kneeAngle)) +
-            '°　つま先 ' +
+            '°　反対脚のかかと ' +
+            signed(1000 * heelDiff) +
+            ' mm　骨盤中央高 ' +
+            signed(1000 * (p.hip.y - baseline.hip.y)) +
+            ' mm　選択脚のつま先 ' +
             signed(1000 * (l.toeHeight - ref.toeHeight)) +
             ' mm';
     }
