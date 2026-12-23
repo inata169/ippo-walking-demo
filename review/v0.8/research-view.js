@@ -22,12 +22,12 @@ export function setupResearch(container, onSeek) {
         <strong><span data-r="side"></span>膝の曲がり方</strong>
         <label>公開データ
           <select data-r="group">
-            <option value="paretic">麻痺側（Pside）</option>
-            <option value="nonparetic">非麻痺側（Nside）</option>
+            <option value="paretic">Pside</option>
+            <option value="nonparetic">Nside</option>
           </select>
         </label>
       </div>
-      <p>脳卒中後50人の膝屈曲角です。紺の線は各時点の中央値、帯は中央の50%が入る範囲です。</p>
+      <p>脳卒中後50人の膝屈曲角です。紺の線は各時点の中央値、帯は中央の50%が入る範囲です。PsideとNsideは公開表の列名です。どちらが麻痺側かは確認できていません。</p>
       <div class="ipr-chart">
         <div data-r="grid" aria-hidden="true"></div>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

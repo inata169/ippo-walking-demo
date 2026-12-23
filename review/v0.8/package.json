@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests.mjs && node avatar.test.mjs"
+    "test": "node tests.mjs && node avatar.test.mjs && node walk-motion.test.mjs && node walk-history.test.mjs"
   }
 }
