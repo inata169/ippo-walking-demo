@@ -1,40 +1,357 @@
 <!doctype html>
+<!-- Generated from review/v0.8/index.html by node tools/sync-home.mjs -->
 <html lang="ja">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>一歩ずつ｜歩行パターン3Dデモ</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./review/v0.3/style.css">
-  <script type="importmap">{"imports":{"three":"./assets/three.module.js"}}</script>
-</head>
-<body>
-<header><div><h1>一歩ずつ <small>Ver.0.3</small></h1><p>代表的な歩行パターンを見比べ、自分に近づける3Dデモ</p></div></header>
-<main>
-  <p class="notice">専門職確認前の説明用モデルです。ご自身の歩き方や原因を判定するものではありません。</p>
-  <div class="workspace">
-    <section aria-label="歩行の観察">
-      <div class="stage"><canvas id="world" tabindex="0" aria-label="3D歩行。ドラッグで視点変更"></canvas><div class="stage-label"><span id="side-label"></span><span id="distance">0.0 m</span></div><p id="loading" role="status">3Dを準備しています…</p></div>
-      <div class="row"><button id="play" class="primary" disabled>歩く</button><button id="step" disabled>一歩だけ</button><button id="reset">はじめから</button><label><input id="slow" type="checkbox">スロー再生</label></div>
-      <div class="row" id="views" aria-label="カメラの向き"><button data-view="angle" aria-pressed="true">斜め</button><button data-view="side" aria-pressed="false">横</button><button data-view="front" aria-pressed="false">前</button><button data-view="back" aria-pressed="false">後ろ</button><button data-view="feet" aria-pressed="false">足元</button><button id="zoom-in" aria-label="拡大">＋</button><button id="zoom-out" aria-label="縮小">−</button></div>
-      <section class="panel"><label for="phase">歩行周期 <output id="phase-value">0%</output></label><div class="slider"><button id="phase-minus" aria-label="周期を5%戻す">−</button><input id="phase" type="range" min="0" max="100" step="1" value="0"><button id="phase-plus" aria-label="周期を5%進める">＋</button></div><p class="meta">動かしにくい側の接地開始から次の接地開始まで。操作すると停止します。</p><strong id="phase-label"></strong><p id="constraint-note" class="meta" hidden>組み合わせに合わせてモデルの骨盤の高さを自動調整しています。入力どおりの動きがすべて再現されるとは限りません。</p></section>
-      <section class="panel"><label><input type="checkbox" id="show-support" checked>支え方のイメージを表示</label><div id="support"><div class="support-row"><span id="left-label">左足</span><div class="track"><div id="left-bar" class="fill"></div></div><span id="left-contact"></span></div><div class="support-row"><span id="right-label">右足</span><div class="track"><div id="right-bar" class="fill"></div></div><span id="right-contact"></span></div><p id="cane-contact"></p><p class="meta">左右の足同士の相対的な支え方です。実測の荷重・足底圧ではありません。杖への荷重は未計算です。</p></div></section>
-    </section>
-    <aside class="panel" aria-label="歩行の特徴">
-      <h2 id="settings-title" tabindex="-1">① 大まかに選ぶ</h2><p class="meta" id="mode-description">近い動きを選び、次に細かく調整します。分からない場合は強調「なし」から始められます。</p>
-      <div id="preset-panel">
-      <div id="features" class="features"></div>
-      <label for="level">強調する程度 <output id="level-value">中</output></label><div class="slider"><button id="level-minus" aria-label="強調を小さく">−</button><input id="level" type="range" min="0" max="3" step="1" value="2"><button id="level-plus" aria-label="強調を大きく">＋</button></div><p class="meta">重症度や臨床の検査値ではありません。</p>
-      <button id="enter-detail" class="primary">② 自分に近づける</button></div>
-      <div id="detail-panel" hidden><p class="notice">特徴の組み合わせは未検証の説明用試作です。実際に可能な歩行や麻痺の程度を判定しません。</p><div id="detail-fields"></div><button id="back-preset">①へ戻る（調整は保持）</button><p class="meta">①で別の特徴を選び直すと、詳細設定は初期化されます。</p></div>
-      <fieldset><legend>動かしにくい側</legend><div class="row"><button data-side="right" aria-pressed="true">右</button><button data-side="left" aria-pressed="false">左</button></div></fieldset>
-      <label class="cane"><input id="cane" type="checkbox" checked>杖を使う</label>
-      <div id="trunk-options" hidden><label for="direction">傾く方向</label><select id="direction"><option value="affected">動かしにくい側</option><option value="opposite">反対側</option></select><label for="timing">傾く時期</label><select id="timing"><option value="stance">足で支える時</option><option value="swing">足を振り出す時</option></select></div>
-      <section class="file-settings"><h3>設定を保存する</h3><div class="row"><button id="export-settings">設定を保存</button><button id="import-settings">設定を開く</button></div><input id="settings-file" type="file" accept=".json,application/json" hidden><p id="file-status" role="status" aria-live="polite"></p><p class="meta">現在表示している設定と歩行周期をJSONで保存します。氏名・診療記録は含めません。ファイルは外部に送信しません。読み込むと現在の設定とA/B比較を置き換えます。</p></section>
-      <section class="hint"><h3>ここを見てみましょう</h3><p id="hint"></p><button id="recommended-view">見やすい向きへ</button></section>
-      <section class="comparison"><h3>同じ瞬間で見比べる</h3><div class="row"><button id="save-a">今の条件をAに保存</button><button id="toggle-a" disabled>Aと見比べる</button></div><p id="compare-label" role="status">条件Aは未保存です。</p><p class="meta">画面を閉じると保存は消えます。異なる支持時間の比較では局面名も確認してください。</p></section>
-    </aside>
-  </div>
-  <footer><p id="status" role="status" aria-live="polite"></p><p>実際の練習方法や補助具の調整は、担当の専門職と相談してください。</p><details><summary>モデルの限界・開発について</summary><p>関節と支え方は説明用の仮設定です。足圧中心、身体重心、床反力、筋活動、回復・転倒リスクは計算していません。複数特徴の組み合わせは専門職による確認前です。足首の傾きは形状のみで、足裏の荷重分布は計算していません。坂道は未対応です。</p><p>追加のデータ送信や端末権限の要求はありません。配信基盤には通常のアクセスログが残る場合があります。</p><a href="./review/v0.3/DEVELOPMENT.md">機能追加・修正の手順</a></details><p>© 2026 inata169 · <a href="./LICENSE">MIT License</a> · <a href="./assets/THREE-LICENSE.txt">Three.js License</a></p></footer>
-</main><noscript>JavaScriptを有効にしてください。</noscript>
-<script src="./bootstrap.js"></script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#096755" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'sha256-qAOUdhEqmBnxZMkyXekb2b73R26U3WqM+J/lqClgQvg='; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>一歩ずつ v0.8.0 α｜片麻痺の歩き方を3Dで見比べる</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./review/v0.8/style.css" />
+    <link rel="stylesheet" href="./review/v0.8/video.css" />
+    <link rel="stylesheet" href="./review/v0.8/research.css" />
+    <link rel="stylesheet" href="./review/v0.8/walk-atlas.css" />
+    <script type="importmap">
+      { "imports": { "three": "./assets/three.module.js" } }
+    </script>
+    <script type="module" src="./review/v0.8/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <h1>
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <g transform="rotate(-12 10 20)">
+              <path d="M7 29C6 24 1 21 5 16Q12 10 16 18C18 22 13 24 14 28ZM7 31H14C16 39 7 39 7 34Z" />
+              <circle cx="12" cy="9" r="3" />
+              <circle cx="6" cy="10" r="2.2" />
+              <circle cx="2" cy="13" r="1.6" />
+            </g>
+            <g transform="translate(39 -4) scale(-1 1) rotate(-12 10 20)">
+              <path d="M7 29C6 24 1 21 5 16Q12 10 16 18C18 22 13 24 14 28ZM7 31H14C16 39 7 39 7 34Z" />
+              <circle cx="12" cy="9" r="3" />
+              <circle cx="6" cy="10" r="2.2" />
+              <circle cx="2" cy="13" r="1.6" />
+            </g></svg
+          >一歩ずつ <span>3D歩行モデル</span>
+        </h1>
+        <div class="flex">
+          <button id="openWalks" aria-haspopup="dialog" aria-label="48人の歩行図鑑">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg>
+            <span>48人の</span>歩行図鑑
+          </button>
+          <button id="compare" aria-expanded="false">
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="M10 9l5 3-5 3z" /></svg
+            >動画<span>と比較</span>
+          </button>
+          <button id="settings">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 7h5m5 0h8M3 17h10m5 0h3" />
+              <circle cx="10" cy="7" r="2.5" />
+              <circle cx="15" cy="17" r="2.5" /></svg
+            >設定
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="layout" id="layout">
+        <section class="panel" id="movie" hidden>
+          <label
+            >動画の基準脚
+            <select id="movieSide">
+              <option value="selected" id="videoSelection">選択脚</option>
+              <option value="left">左脚に固定</option>
+              <option value="right">右脚に固定</option>
+            </select></label
+          >
+          <p>動画の基準脚を固定すると、3Dの選択脚を変えても接地時刻を保てます。</p>
+          <div id="movieBody"></div>
+        </section>
+        <section class="panel" id="viewer" aria-label="歩行モデル">
+          <div id="stage">
+            <canvas id="world" aria-label="3D歩行モデル。ドラッグで回転、ピンチで拡大"></canvas>
+            <div class="tools">
+              <div id="views" class="flex" aria-label="視点">
+                <button data-view="side">横</button><button data-view="front">正面</button
+                ><button data-view="back">後ろ</button><button data-view="angle">斜め</button
+                ><button data-view="feet">足元</button>
+              </div>
+              <div class="flex" id="zoom">
+                <button aria-label="拡大" id="plus">＋</button><button aria-label="縮小" id="minus">−</button>
+              </div>
+            </div>
+            <div class="overlays flex">
+              <button id="bones" aria-pressed="false">骨格</button
+              ><button id="trace" aria-pressed="true">軌跡</button
+              ><button id="contact" aria-pressed="false">接地点</button>
+              <button id="afo" aria-pressed="false" aria-label="選択脚に短下肢装具（AFO）を表示">AFO</button>
+            </div>
+            <span id="overlayLabel" hidden></span>
+            <div id="legend" hidden></div>
+            <p hidden id="webglError">
+              3Dを表示できません。WebGL 2を有効にしてください。数値とグラフは引き続き使えます。
+            </p>
+          </div>
+          <div id="modelSides" class="side-key" aria-live="polite"></div>
+          <div class="controls">
+            <button id="play" aria-label="再生">
+              <svg viewBox="0 0 24 24"><path d="M6 3L21 12L6 21Z" /></svg>
+            </button>
+            <div class="scrub">
+              <div class="between"><b id="phase">歩行周期</b><span id="percent"></span></div>
+              <div class="band"><span id="stance"></span><span id="swing"></span></div>
+              <input type="range" min="0" max="1000" step="1" id="seek" aria-label="歩行周期" />
+            </div>
+            <select id="rate" aria-label="再生速度">
+              <option value="0.1">0.1倍</option>
+              <option value="0.25">0.25倍</option>
+              <option value="0.5">0.5倍</option>
+              <option value="1" selected>1倍速</option>
+            </select>
+          </div>
+          <div class="measure">
+            <div>膝の曲がり<b id="knee"></b></div>
+            <div>つま先の高さ<b id="toe"></b></div>
+            <div>靴底の接触<b id="sole"></b></div>
+          </div>
+        </section>
+        <section class="panel" id="adjust">
+          <div class="between">
+            <h2 id="modelSideTitle">モデルの麻痺側</h2>
+            <div class="side flex" role="group" aria-labelledby="modelSideTitle">
+              <button data-side="left">左脚</button><button data-side="right">右脚</button>
+            </div>
+          </div>
+          <h3>歩き方の見本</h3>
+          <div id="presets"></div>
+          <div id="vaultExample"></div>
+          <div id="primary"></div>
+          <p>選択脚がモデルの麻痺側です。伸び上がりでは、麻痺側を振り出す間に、支える非麻痺側のかかとが通常の蹴り出しより早く上がります。</p>
+          <div class="between" id="tuner">
+            <span>0〜100は見本の強調度です</span><button id="reset">リセット</button>
+          </div>
+          <div class="save"><button id="saveA">A に保存</button><button id="saveB">B に保存</button></div>
+          <div id="saved" hidden>
+            <div class="flex">
+              <button disabled id="useA">A を表示</button><button disabled id="useB">B を表示</button>
+            </div>
+            <div class="flex compare-row">
+              <label for="overlay">骨格を重ねる</label>
+              <select id="overlay">
+                <option value="">なし</option>
+                <option value="A" disabled>条件 A</option>
+                <option value="B" disabled>条件 B</option>
+              </select>
+            </div>
+            <p id="difference" hidden></p>
+            <p>同じ周期で切り替えます。保存枠は画面を閉じると消えます。</p>
+          </div>
+          <details class="extra">
+            <summary>足首・歩幅・体幹を調整</summary>
+            <div id="morePresets" class="flex"></div>
+            <div id="extra"></div>
+            <label><input type="checkbox" id="cane" />反対の手に杖を持つ</label>
+          </details>
+        </section>
+      </div>
+      <section class="panel lower" id="moments">
+        <div class="between">
+          <h2>場面を選んで止める</h2>
+          <span id="support"></span>
+        </div>
+        <div id="phases"></div>
+        <div class="flex jumps">
+          <button id="off">離地の直前</button><button id="peak">膝が最も曲がる</button
+          ><button id="low">遊脚中の足先の谷</button>
+        </div>
+        <p id="warning" role="status" hidden></p>
+        <p id="motionNote"></p>
+        <p id="afoNote" hidden>水色は選択脚の短下肢装具（AFO）の模式図です。表示だけを切り替えます。装具の効果や適合性は判定できません。</p>
+        <p>
+          各相の区切りはモデル上の目安です。つま先は靴の先端中央、接地点は床から0.5
+          mm未満の靴底外縁です。圧力や荷重は示しません。
+        </p>
+      </section>
+      <details class="panel lower" id="chartPanel">
+        <summary>研究データと膝の動きを比べる</summary>
+        <div id="chart"></div>
+      </details>
+      <details class="panel lower">
+        <summary>関節角度・接地時間・計算の補正を見る</summary>
+        <div class="measure info">
+          <div>足首の背屈目安<b id="ankle"></b></div>
+          <div>骨盤の左右傾斜<b id="pelvis"></b></div>
+          <div>靴底の最低高<b id="edge"></b></div>
+        </div>
+        <p id="timing"></p>
+        <p id="limits"></p>
+        <p>
+          背屈目安は足先の方向に沿った面で見た下腿と足部の相対角です。骨盤は本人の左が高いときが正、膝は反る方向が負です。極端な組み合わせでは姿勢が不自然になる場合があります。
+        </p>
+        <button id="csv">1周期のモデル値をCSV保存</button>
+      </details>
+      <footer>
+        一歩ずつ v0.8.0 α　観察と対話のための試作です。診断・訓練の指示・転倒予測には使えません。<br />
+        <a href="./review/v0.7/">動画の所見を比較する v0.7</a>　<a href="./review/v0.3/">基本操作の旧版 v0.3</a><br />
+        <a href="./LICENSE">MIT</a>　<a
+          href="./assets/THREE-LICENSE.txt"
+          >Three.js</a
+        >　<a href="./docs/GAIT_DATA_V08.md">データ出典</a>
+      </footer>
+    </main>
+    <dialog id="walkAtlas" aria-labelledby="atlasTitle">
+      <div class="between atlas-head">
+        <h2 id="atlasTitle">48人の歩行図鑑</h2>
+        <div class="atlas-modes" role="group" aria-label="図鑑の表示">
+          <button data-mode="pair">見比べる</button>
+          <button data-mode="solo">実測例だけ</button>
+          <button data-mode="history">私の歩み</button>
+        </div>
+        <button id="atlasClose">調整に戻る</button>
+      </div>
+      <div class="atlas-body">
+        <div class="atlas-layout">
+          <section class="atlas-left" aria-label="歩き方の再生">
+            <div class="atlas-stage">
+              <div class="flex atlas-views" role="group" aria-label="共通の視点">
+                <button data-angle="side">横</button><button data-angle="front">正面</button>
+                <button data-angle="back">後ろ</button><button data-angle="angle">斜め</button>
+                <button data-angle="feet">足元</button>
+              </div>
+              <div id="atlasNames" class="atlas-labels"></div>
+              <canvas id="atlasCanvas" aria-label="歩行の3D比較。ドラッグで回転、ピンチで拡大"></canvas>
+              <p id="atlasError" role="alert" hidden>3Dを表示できません。WebGL 2を有効にしてください。数値は下の表で比較できます。</p>
+              <div id="atlasSupport" class="atlas-labels"></div>
+            </div>
+            <div class="atlas-controls">
+              <button class="action" id="atlasPlay">再生</button>
+              <div class="scrub">
+                <div class="between"><span id="atlasClock"></span><b id="atlasPercent"></b></div>
+                <input type="range" min="0" max="1000" step="1" id="atlasSeek" aria-label="図鑑の歩行周期" />
+              </div>
+              <select id="atlasRate" aria-label="図鑑の再生速度">
+                <option value="0.25">0.25倍</option><option value="0.5" selected>0.5倍</option>
+                <option value="1">1倍速</option>
+              </select>
+            </div>
+            <div class="between atlas-under">
+              <div id="atlasLegend" class="side-key"></div>
+              <label><input id="atlasLoop" type="checkbox" />繰り返す</label>
+            </div>
+            <div id="atlasBrowse" class="between">
+              <button id="atlasPrev">前へ</button>
+              <b id="atlasPosition" aria-live="polite"></b>
+              <button id="atlasNext">次へ</button>
+            </div>
+            <div class="atlas-actions" id="atlasActions">
+              <button id="atlasRecord">現在の設定を記録</button>
+              <button class="action" id="atlasSetGoal">実測例を目標に保存</button>
+            </div>
+            <p id="atlasStatus" role="status"></p>
+            <div class="atlas-table">
+              <table id="atlasMetrics" aria-label="各歩行の1周期の特徴"></table>
+              <p id="atlasAlignment"></p>
+            </div>
+          </section>
+          <section class="atlas-right" aria-label="実測例の選択と記録">
+            <div id="atlasLibrary">
+              <div class="atlas-picker">
+                <div class="flex atlas-filter" role="group" aria-label="実測例を原記録のP側で絞り込む">
+                  <b>P側</b>
+                  <button data-p-side="all">全48人</button>
+                  <button data-p-side="left">左脚 17人</button>
+                  <button data-p-side="right">右脚 31人</button>
+                </div>
+                <h3>現在の設定に近い3例</h3>
+                <div id="atlasNear" class="atlas-options"></div>
+                <div class="between atlas-sort">
+                  <label for="atlasSort">並べ替え</label>
+                  <select id="atlasSort"><option value="near">近い順</option></select>
+                  <button id="atlasDirection">昇順</button>
+                </div>
+                <button id="atlasNearestMetric" hidden></button>
+              </div>
+              <div class="atlas-index">
+                <div id="atlasListHead" class="atlas-row"></div>
+                <div id="atlasList" role="group" aria-label="48人の実測例"></div>
+                <p>例番号は固定です。並び順は麻痺の重さや回復の順序を示しません。</p>
+              </div>
+            </div>
+            <div id="atlasHistory" hidden>
+              <h3>過去の設定</h3>
+              <p id="atlasEmpty">「現在の設定を記録」でこの端末に保存できます。調整後に開くと、以前の設定と並べて再生できます。</p>
+              <div id="atlasSaved">
+                <select id="atlasPast" aria-label="記録した日時"></select>
+                <div class="atlas-actions">
+                  <button id="atlasRestore">調整画面に反映</button>
+                  <button id="atlasDelete">この記録を削除</button>
+                </div>
+              </div>
+              <h3>目標の歩き方</h3>
+              <p id="atlasGoalName"></p>
+              <div class="atlas-actions">
+                <button id="atlasModelGoal">現在の設定を目標に保存</button>
+                <button id="atlasClearGoal">目標を解除</button>
+              </div>
+              <p>このブラウザーに設定を最大20件、目標を1件保存します。動画や所見は保存しません。</p>
+              <p>「見比べる」で実測例を選んで目標にすることもできます。</p>
+            </div>
+            <div class="atlas-note">
+              <b>麻痺側（P）と非麻痺側（N）</b>
+              <p>原著の<a href="https://pmc-oa-opendata.s3.amazonaws.com/PMC10692332.1/41597_2023_2767_MOESM1_ESM.pdf#page=12" target="_blank" rel="noopener noreferrer">補足表5</a>の表記です。実測例は元の計測記録でPに対応する脚を、「現在」はモデルで選んだ脚をオレンジ色で表示します。「後ろ」から見ると左右が画面と一致します。</p>
+            </div>
+            <details id="atlasAbout">
+              <summary>実測例と近さの計算について</summary>
+              <p>脳卒中後48人の343周期から、各人の代表的な1周期を選びました。裸足の計測を共通の服と靴で表現した近似です。繰り返し時に姿勢が変わることがあります。</p>
+              <p>速度、両脚支持率、両膝の角度と両足首の横・上下の軌跡を比較します。現在の設定はご本人の計測値ではありません。</p>
+              <p>実測例のPの左右は、同じ試行の左右のかかとと骨盤の動きを元の計測記録と照合して求めました。48人全員で記録上の病変側とPの左右が一致しました。補足表2の左右は脳の病変側で、参加者本人の麻痺肢の左右は別途確認できていません。</p>
+              <p>歩行速度は代表周期の値です。速さや順位だけで目標を決めず、生活で実現したいことを理学療法士と相談してください。</p>
+              <p>Van Criekinge ら（2023）　<a href="./docs/GAIT_DATA_V08.md" target="_blank" rel="noopener">計測条件と限界</a></p>
+            </details>
+          </section>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="prefs" aria-labelledby="title">
+      <div class="between">
+        <h2 id="title">設定</h2>
+        <button data-close aria-label="閉じる">×</button>
+      </div>
+      <h3>3Dの動き</h3>
+      <div class="flex"><button id="download">設定を保存</button><button id="upload">設定を開く</button></div>
+      <p>現在の動きと周期だけをJSONで保存します。動画や所見、比較用のA・B枠は含みません。</p>
+      <input type="file" accept=".json,application/json" id="file" hidden />
+      <h3>v0.7の所見</h3>
+      <div class="flex">
+        <button id="report">所見を開く</button><button disabled id="undoReport">反映を取り消す</button>
+      </div>
+      <p>選択脚と歩行相が合う項目から、3Dの調整候補を確認できます。</p>
+      <h3>表示と操作</h3>
+      <label
+        >軌跡の位置
+        <select id="point">
+          <option value="toe">つま先</option>
+          <option value="heel">かかと</option>
+          <option value="ankle">足首</option>
+        </select></label
+      >
+      <label><input type="checkbox" id="hand" />再生を右手側に配置</label>
+      <p id="error" role="alert"></p>
+    </dialog>
+    <dialog id="preview" aria-labelledby="previewTitle">
+      <h2 id="previewTitle">変更を確認</h2>
+      <div id="changes"></div>
+      <div class="flex">
+        <button data-close>キャンセル</button><button class="action" id="apply">反映する</button>
+      </div>
+    </dialog>
+    <div role="status" id="toast" hidden></div>
+  </body>
+</html>

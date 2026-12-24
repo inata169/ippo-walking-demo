@@ -1,6 +1,6 @@
 # 一歩ずつ v0.8.0 α｜3Dで歩き方を比べる
 
-公開トップとv0.6、v0.7はそのまま使えます。今回のレビュー対象は `review/v0.8/` です。試作画面では3Dだけで操作できます。動画・アカウント・APIキーは不要です。
+[サイトのトップ](https://inata169.github.io/ippo-walking-demo/)と[従来のv0.8のURL](https://inata169.github.io/ippo-walking-demo/review/v0.8/)で同じ3Dモデルを開けます。どちらも末尾に `#walks` を付けると歩行図鑑が開きます。動画・アカウント・APIキーは不要です。以前のトップは[旧版 v0.3](../v0.3/)で使えます。
 
 ## 動かす
 
@@ -52,9 +52,12 @@ Windowsではリポジトリ直下の `start-review-v08.bat`、macOS・Linuxで�
 
 ## 開発者向け確認
 
-リポジトリ直下で次を実行します。数値テストはNode.js標準機能のみです。
+公開トップのHTMLは `review/v0.8/index.html` から生成します。このファイルを編集したら、リポジトリ直下で `node tools/sync-home.mjs` を実行し、ルートの `index.html` も一緒にコミットしてください。相対パスとインポートマップのCSPハッシュを更新し、JS・CSS・歩行データは共通のファイルを読み込みます。
+
+次のコマンドでトップとv0.8の一致やモデルの動作を確認できます。
 
 ```sh
+node tools/sync-home.mjs --check
 node review/v0.6/tests.mjs
 node --test review/v0.7/tests.mjs
 node review/v0.8/tests.mjs
