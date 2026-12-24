@@ -3,9 +3,9 @@ import { walks } from './walk-data.js';
 import { measuredProfile, modelProfile, sortWalks, supportAt, measures } from './walk-motion.js';
 import { readHistory, writeHistory, addPast } from './walk-history.js';
 import { walkStage } from './walk-stage.js';
+import { legName, showSideKey, sideLabels } from './sides.js';
 
 const example = (w) => '実測例 ' + String(w.id).padStart(2, '0');
-const sideName = (c) => c.side === 'right' ? '右' : '左';
 const stamp = (date) => new Date(date).toLocaleString('ja-JP', { hour12: false });
 const model = (config, title) => ({ config, title, profile: modelProfile(config) });
 const recorded = (walk, side, title = example(walk)) => ({
@@ -48,8 +48,7 @@ export function setupAtlas(load) {
       $('atlasPercent').textContent = (phase * 100).toFixed(1) + '%';
       for (const [i, p] of players.entries()) {
         const support = supportAt(p.profile.events, phase);
-        const text = support === 'both' ? '両脚支持'
-          : p.walk ? support + '側で支持' : support === 'P' ? '選択脚で支持' : '反対脚で支持';
+        const text = support === 'both' ? '両脚支持' : sideLabels[support] + 'で支持';
         const el = $('atlasSupport').children[i];
         if (el.textContent !== text) el.textContent = text;
       }
@@ -109,25 +108,23 @@ export function setupAtlas(load) {
     clock = mode === 'solo' ? chosen.profile : current.profile;
     $('atlasClock').textContent = mode === 'solo' ? '実測の周期' : '現在の周期に同期';
     const metric = historyMode ? measures.speed : measures[sort.value] ?? measures.speed;
+    const sameSide = players.every((p) => p.config.side === side);
     $('atlasNames').replaceChildren(...players.map((p) => {
       const label = node('b', p.title);
+      if (!sameSide) label.append(node('small', '麻痺側は' + legName(p.config.side)));
       label.append(node('small', showValue(metric, p.profile)));
       return label;
     }));
     $('atlasSupport').replaceChildren(...players.map(() => node('span')));
-    $('atlasLegend').textContent = historyMode
-      ? '橙色は' + players.map((p) => p.title + 'の' + sideName(p.config) + '脚' + (p.walk ? '（P）' : '')).join('・')
-      : '橙色は選択脚・P側（' + sideName(current.config) + 'に配置）';
-    $('atlasAlignment').textContent = players.some((p) => p.walk)
-      ? '表のPは選択脚、Nは反対脚と比較します。実測例の左右は表示用にそろえています。'
-      : '表のPは各設定の選択脚、Nは反対脚です。';
+    showSideKey($('atlasLegend'), sameSide ? side : null);
+    $('atlasAlignment').textContent = '麻痺側の接地を0%、次の同じ脚の接地を100%として、両脚を同じ時間軸で表示します。';
     table();
     modes.forEach((b) => pressed(b, b.dataset.mode === mode));
     $('atlasHistory').hidden = !historyMode;
     $('atlasLibrary').hidden = $('atlasBrowse').hidden = $('atlasSetGoal').hidden = historyMode;
     $('atlasRecord').hidden = mode === 'solo';
-    $('atlasGoalName').textContent = goal?.type === 'walk' ? example(goal) + '（P側を選択脚に配置）'
-      : goal ? '保存した3D設定（' + sideName(goal.config) + '脚）' : '目標はまだありません。';
+    $('atlasGoalName').textContent = goal?.type === 'walk' ? example(goal) + '（麻痺側を' + legName(side) + 'に表示）'
+      : goal ? '保存した3D設定（麻痺側は' + legName(goal.config.side) + '）' : '目標はまだありません。';
     $('atlasClearGoal').disabled = !goal;
     $('atlasEmpty').hidden = !!saved;
     $('atlasSaved').hidden = !saved;
@@ -200,7 +197,7 @@ export function setupAtlas(load) {
 
   function pastOptions(keep) {
     past.replaceChildren(...history.past.map((item, i) =>
-      new Option((i + 1) + '. ' + stamp(item.date) + '　' + sideName(item.config) + '脚', item.id)));
+      new Option((i + 1) + '. ' + stamp(item.date) + '　麻痺側は' + legName(item.config.side), item.id)));
     if (history.past.some((item) => item.id === keep)) past.value = keep;
   }
   function store(next, message, keep = past.value) {

@@ -61,6 +61,18 @@ test('all measures and proximity sort both ways without changing example identit
   assert.deepEqual(ids(walks), original);
 });
 
+test('the Japanese P/N labels refer to the published sides on the same P-based stride', () => {
+  assert.equal(measures.pKnee[0], '麻痺側の最大膝屈曲');
+  assert.equal(measures.nKnee[0], '非麻痺側の最大膝屈曲');
+  assert.equal(measures.contact[0], '非麻痺側の接地時期');
+  for (const w of walks) {
+    const profile = measuredProfile(w);
+    assert.equal(measures.pKnee[3](profile), w.peaks[0]);
+    assert.equal(measures.nKnee[3](profile), w.peaks[1]);
+    assert.equal(measures.contact[3](profile), w.events[1]);
+  }
+});
+
 test('model profiles align the selected leg by reflection and retain asymmetric events', () => {
   near(base.speed, 0.64 / 2.4);
   near(base.support, 24);

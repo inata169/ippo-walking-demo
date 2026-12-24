@@ -6,6 +6,7 @@ import { marker } from '../v0.6/shoe.js';
 import { config, presets } from './settings.js';
 import { degrees } from './metrics.js';
 import { RESEARCH } from './research.js';
+import { researchCycle } from './research-cycle.js';
 
 const cases = [
   ['旧版の基準', legacy, {}],
@@ -17,14 +18,18 @@ const table = cases.map(([name, model, d]) => {
   const legs = Array.from({ length: 101 }, (_, i) => model(c, i / 100).right);
   const knee = legs.map((leg) => degrees(leg.kneeAngle));
   const peak = Math.max(...knee);
-  const difference = (group) =>
-    knee.reduce((sum, v, i) => sum + Math.abs(v - group.knee.median[i]), 0) / knee.length;
+  const difference = (group) => {
+    const cohort = RESEARCH[group].knee.median;
+    const cycle = researchCycle(c, group);
+    const angles = model === legacy ? cycle.legacy(100) : cycle.current(100);
+    return angles.reduce((sum, v, i) => sum + Math.abs(v - cohort[i]), 0) / angles.length;
+  };
   return {
     条件: name,
     '膝最大°': peak.toFixed(2),
     '最大時期%': knee.indexOf(peak),
-    'Psideとの差°': difference(RESEARCH.paretic).toFixed(2),
-    'Nsideとの差°': difference(RESEARCH.nonparetic).toFixed(2),
+    '麻痺側との差°': difference('paretic').toFixed(2),
+    '非麻痺側との差°': difference('nonparetic').toFixed(2),
     '81%時の膝°': knee[81].toFixed(2),
     '81%時の靴先mm': (1000 * (legs[81].toeHeight ?? marker(legs[81], 'toe')[1])).toFixed(2),
   };

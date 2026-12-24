@@ -137,14 +137,14 @@ body:has(#walkAtlas[open]) {
   vertical-align: middle;
   margin: 0 5px 2px 0;
 }
-#atlasLegend::before {
-  content: '';
-  display: inline-block;
-  background: #ec923f;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 6px;
+.atlas-under {
+  flex-wrap: wrap;
+}
+#atlasLegend {
+  justify-content: start;
+}
+#walkAtlas .atlas-under label {
+  margin-left: auto;
 }
 #atlasBrowse {
   border-top: 1px solid var(--line);
@@ -246,7 +246,7 @@ body:has(#walkAtlas[open]) {
 }
 .atlas-row {
   display: grid;
-  grid-template-columns: 40px 1fr 1fr;
+  grid-template-columns: 36px 1fr minmax(9em, 1fr);
   padding: 7px 10px;
   text-align: left;
   width: 100%;
@@ -384,6 +384,13 @@ body:has(#walkAtlas[open]) {
   #atlasPlay {
     min-width: 54px;
   }
+  #atlasPosition {
+    text-align: center;
+    text-wrap: balance;
+  }
+  #atlasBrowse button {
+    flex-shrink: 0;
+  }
   #atlasPercent, #atlasNames, #atlasPosition {
     font-size: 14px;
   }
@@ -403,6 +410,10 @@ body:has(#walkAtlas[open]) {
   }
 }
 @media (max-width: 355px) {
+  #atlasLegend {
+    flex-direction: column;
+    gap: 2px;
+  }
   .head button {
     padding-inline: 6px;
   }
