@@ -2,6 +2,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from './settings.js';
+import { otherLeg } from './sides.js';
 import { pads, solePoint } from './foot.js';
 import { walks } from './walk-data.js';
 import {
@@ -24,6 +25,10 @@ const mirror = (a, b) => a.forEach((v, i) => near(v, i === 0 ? -b[i] : b[i]));
 
 test('48 distinct examples have complete synchronized motion, knees and events', () => {
   assert.deepEqual(ids(walks), Array.from({ length: 48 }, (_, i) => i + 1));
+  // Independent cross-check against C3D left/right knees and hip heights.
+  assert.deepEqual(ids(walks.filter((w) => w.side === 'left')),
+    [2, 4, 6, 12, 15, 16, 19, 24, 25, 26, 28, 29, 30, 33, 36, 37, 48]);
+  assert.equal(walks.filter((w) => w.side === 'right').length, 31);
   for (const walk of walks) {
     const p = measuredProfile(walk);
     assert.equal(walk.frames.length, 101);
@@ -95,20 +100,22 @@ test('support labels agree with the feet at both contacts and either side of eac
         const state = states[at < phase ? i - 1 : i];
         assert.equal(supportAt(walk.events, at), state);
         const pose = measuredPose(walk, at);
-        assert.equal(pose.right.contact, state !== 'N');
-        assert.equal(pose.left.contact, state !== 'P');
+        assert.equal(pose[walk.side].contact, state !== 'N');
+        assert.equal(pose[otherLeg(walk.side)].contact, state !== 'P');
       }
     });
   }
 });
 
-test('hip, knee, ankle and arm motion use the same P or N samples, including halfway between frames', () => {
+test('hip, knee, ankle and arm motion restore the recorded P leg, including halfway between frames', () => {
   for (const walk of walks) {
     const pose = measuredPose(walk, 0.375);
-    for (const [j, leg] of [pose.right, pose.left].entries()) {
+    for (const [j, leg] of [pose[walk.side], pose[otherLeg(walk.side)]].entries()) {
+      assert.equal(leg.affected, j === 0);
       const value = (offset) => {
         const index = j * 24 + offset;
-        return (walk.frames[37][index] + walk.frames[38][index]) / 2000;
+        const sign = offset % 3 === 1 && walk.side === 'left' ? -1 : 1;
+        return sign * (walk.frames[37][index] + walk.frames[38][index]) / 2000;
       };
       // The model uses lateral, up, forward, while MAT uses forward, lateral, up.
       [1, 2, 0].forEach((axis, i) => {
@@ -127,8 +134,9 @@ test('hip, knee, ankle and arm motion use the same P or N samples, including hal
 
 test('measured joints and arm vectors mirror, and interpolated shoes stay above the floor', () => {
   for (const walk of walks) {
+    const reflected = { ...walk, side: otherLeg(walk.side) };
     for (let i = 0; i <= 200; i++) {
-      const p = measuredPose(walk, i / 200), flipped = measuredPose(walk, i / 200, 'left');
+      const p = measuredPose(walk, i / 200), flipped = measuredPose(reflected, i / 200);
       assert.ok([p.distance, p.pelvicRoll, p.pelvicYaw, p.pelvicPitch, p.forwardLean,
         p.lean, p.chestYaw, p.event.lean].every(Number.isFinite));
       assert.ok(p.left.hip[0] > p.right.hip[0]);
@@ -169,7 +177,7 @@ test('the clothed v0.8 avatar fits measured legs without changing their pose', (
   for (const walk of walks) {
     const c = config({}, walk.id % 2 ? 'left' : 'right', walk.id % 3 === 0);
     for (const phase of [0, walk.events[2] / 100, 0.835, 1]) {
-      const pose = measuredPose(walk, phase, c.side);
+      const pose = measuredPose(walk, phase);
       const before = structuredClone(pose);
       avatar.update(pose, c);
       scene.updateMatrixWorld(true);

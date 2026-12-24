@@ -205,6 +205,14 @@ body:has(#walkAtlas[open]) {
 .atlas-right h3:first-child {
   margin-top: 0;
 }
+.atlas-filter {
+  font-size: 14px;
+}
+.atlas-filter button {
+  flex: 1;
+  white-space: nowrap;
+  padding-inline: 5px;
+}
 .atlas-options {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -246,7 +254,7 @@ body:has(#walkAtlas[open]) {
 }
 .atlas-row {
   display: grid;
-  grid-template-columns: 36px 1fr minmax(9em, 1fr);
+  grid-template-columns: 30px minmax(72px, 1fr) 38px minmax(118px, 1.3fr);
   padding: 7px 10px;
   text-align: left;
   width: 100%;

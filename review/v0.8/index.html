@@ -261,6 +261,12 @@
           <section class="atlas-right" aria-label="実測例の選択と記録">
             <div id="atlasLibrary">
               <div class="atlas-picker">
+                <div class="flex atlas-filter" role="group" aria-label="実測例を原記録のP側で絞り込む">
+                  <b>P側</b>
+                  <button data-p-side="all">全48人</button>
+                  <button data-p-side="left">左脚 17人</button>
+                  <button data-p-side="right">右脚 31人</button>
+                </div>
                 <h3>現在の設定に近い3例</h3>
                 <div id="atlasNear" class="atlas-options"></div>
                 <div class="between atlas-sort">
@@ -297,13 +303,13 @@
             </div>
             <div class="atlas-note">
               <b>麻痺側（P）と非麻痺側（N）</b>
-              <p>原著の<a href="https://pmc-oa-opendata.s3.amazonaws.com/PMC10692332.1/41597_2023_2767_MOESM1_ESM.pdf#page=12" target="_blank" rel="noopener noreferrer">補足表5</a>の表記です。実測例の麻痺側をモデルの選択脚にそろえています。画面の左右から参加者本人の麻痺が右か左かは判断できません。</p>
+              <p>原著の<a href="https://pmc-oa-opendata.s3.amazonaws.com/PMC10692332.1/41597_2023_2767_MOESM1_ESM.pdf#page=12" target="_blank" rel="noopener noreferrer">補足表5</a>の表記です。実測例は元の計測記録でPに対応する脚を、「現在」はモデルで選んだ脚をオレンジ色で表示します。「後ろ」から見ると左右が画面と一致します。</p>
             </div>
             <details id="atlasAbout">
               <summary>実測例と近さの計算について</summary>
               <p>脳卒中後48人の343周期から、各人の代表的な1周期を選びました。裸足の計測を共通の服と靴で表現した近似です。繰り返し時に姿勢が変わることがあります。</p>
               <p>速度、両脚支持率、両膝の角度と両足首の横・上下の軌跡を比較します。現在の設定はご本人の計測値ではありません。</p>
-              <p>原著の補足表2の左右は脳の病変側です。48人全員で記録上の病変側とPの左右が一致しました。麻痺した脚の左右は別の項目で確認できないため、配布元の分類をそのまま使っています。</p>
+              <p>実測例のPの左右は、同じ試行の左右のかかとと骨盤の動きを元の計測記録と照合して求めました。48人全員で記録上の病変側とPの左右が一致しました。補足表2の左右は脳の病変側で、参加者本人の麻痺肢の左右は別途確認できていません。</p>
               <p>歩行速度は代表周期の値です。速さや順位だけで目標を決めず、生活で実現したいことを理学療法士と相談してください。</p>
               <p>Van Criekinge ら（2023）　<a href="../../docs/GAIT_DATA_V08.md" target="_blank" rel="noopener">計測条件と限界</a></p>
             </details>
