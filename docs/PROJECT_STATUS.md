@@ -2,6 +2,8 @@
 
 ## v0.8.0 α 公開トップ
 
+[v0.7からの変更点と設計方針](GAIT_MODEL_V08.md#設計方針)では、3Dモデルの参考資料、独自に実装した部分、実測との違いを説明しています。
+
 [トップページ](https://inata169.github.io/ippo-walking-demo/)から3Dモデルを、[歩行図鑑](https://inata169.github.io/ippo-walking-demo/#walks)から実測例を開けます。従来のv0.8のURLと[旧版 v0.3](https://inata169.github.io/ippo-walking-demo/review/v0.3/)も利用できます。
 
 [#12](https://github.com/inata169/ippo-walking-demo/issues/12) のうち、脚の輪郭、反対脚の伸び上がり、選択脚へのAFO表示を実装しました。項目3では48人・130試行・343周期の左右と骨盤を同一試行のC3Dに照合しました。検証用10人では、速度を合わせた基準歩行の両脚支持時間は実測より中央値で0.182秒短くなりました。[集計結果と限界](GAIT_DATA_V08.md#左右同時計測の照合)を参照してください。
