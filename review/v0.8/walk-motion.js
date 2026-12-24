@@ -89,9 +89,12 @@ export function supportAt(events, phase) {
   return phase < icN ? 'P' : 'N';
 }
 
-// Convert MAT (forward, lateral, up) in mm to Three.js (left, up, forward)
-// in metres. The mirror is for display only. It never assigns clinical side.
-export function measuredPose(walk, phase, selected = 'right') {
+// The MAT coordinates put P on the right. Restore the recorded P heel's
+// anatomical side for the whole body, keeping phase and P/N channels intact.
+// The user's selected leg only affects the synthetic model.
+export function measuredPose(walk, phase) {
+  const selected = walk.side;
+  if (!sides.includes(selected)) throw Error('実測例のP側の左右を確認できません。');
   const f = clamp(phase), i = Math.min(99, Math.floor(f * 100)), t = f * 100 - i;
   const row = walk.frames[i], next = walk.frames[i + 1], sign = selected === 'right' ? 1 : -1;
   const value = (j) => lerp(row[j], next[j], t) / 1000;

@@ -40,9 +40,22 @@ class TestTrial(unittest.TestCase):
     def test_lesion_does_not_decide_side_or_allow_repeated_strides(self):
         audit = TrialAudit([self.trial])
         self.assertIsNone(audit.verify(0, True, 100, self.events, self.signals))
+        self.assertEqual(audit.p_side(0), 'Right')
         self.assertEqual(audit.summary()['P_same_side_as_lesion_label'], 0)
         with self.assertRaises(RuntimeError):
             audit.verify(0, True, 100, self.events, self.signals)
+
+    def test_p_side_is_consistent_across_strides(self):
+        swapped = self.signals.copy()
+        for axis in 'xyz':
+            p, n = 'P.HEE.' + axis, 'N.HEE.' + axis
+            swapped[p], swapped[n] = self.signals[n], self.signals[p]
+        audit = TrialAudit([self.trial])
+        audit.verify(0, False, 100, self.events, swapped)
+        self.assertEqual(audit.p_side(0), 'Left')
+        # A distinct stride key avoids triggering the duplicate check.
+        with self.assertRaises(RuntimeError):
+            audit.verify(0, False, 100, dict(self.events, ICstart=2), self.signals)
 
     def test_support_from_original_event_times(self):
         self.trial.events.update({('Right', 'Foot Strike'): [0, 100],

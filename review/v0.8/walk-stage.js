@@ -52,12 +52,12 @@ export function walkStage(canvas, redraw) {
   orbit.maxPolarAngle = Math.PI * 0.495;
   orbit.addEventListener('change', redraw);
   let feet = false;
-  function view(name, side) {
-    const sign = side === 'right' ? -1 : 1;
+  function view(name) {
+    // Keep the viewing direction independent of both the model and example.
     feet = name === 'feet';
     orbit.target.set(0, feet ? 0.28 : 0.86, 0);
-    const offset = { side: [3*sign, 0.2, 0], front: [0, 0.23, 3], back: [0, 0.23, -3],
-      angle: [2.55*sign, 0.43, 1.55], feet: [2.7*sign, 0.45, 1.3] }[name];
+    const offset = { side: [-3, 0.2, 0], front: [0, 0.23, 3], back: [0, 0.23, -3],
+      angle: [-2.55, 0.43, 1.55], feet: [-2.7, 0.45, 1.3] }[name];
     camera.position.set(...offset).add(orbit.target);
     camera.zoom = 1;
     orbit.update();
@@ -83,7 +83,7 @@ export function walkStage(canvas, redraw) {
     camera.updateProjectionMatrix();
     for (const [i, player] of players.entries()) {
       const { walk, config } = player;
-      const pose = walk ? measuredPose(walk, phase, config.side) : samplePose(config, phase);
+      const pose = walk ? measuredPose(walk, phase) : samplePose(config, phase);
       avatar.update(pose, config);
       actor.position.z = -pose.distance;
       grid.position.z = -(pose.distance % 0.3);

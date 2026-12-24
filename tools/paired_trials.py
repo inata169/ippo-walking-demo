@@ -110,6 +110,11 @@ class TrialAudit:
         self.errors = defaultdict(list)
         self.strides = set()
 
+    def p_side(self, person):
+        """Anatomical side of the MAT P heel matched to C3D, independent of LesionLeft."""
+        _, side, _ = self.people[person]
+        return side
+
     def verify(self, person, lesion_left, rate, events, signals):
         index, side, x, y, error = match(self.trials, rate, events, signals)
         trial = self.trials[index]
