@@ -52,5 +52,5 @@ JavaScriptはWindowsでも明示的なMIME型で配信します。外部CDNは�
 ## ライセンスと公開
 
 MIT License（最上位LICENSE）とThree.jsのライセンス表示を維持しています。
-Ver.0.1/0.2とは別のフォルダと起動ファイルです。公開トップページは、このフォルダのVer.0.3モジュールを読み込みます。
+Ver.0.1/0.2とは別のフォルダと起動ファイルです。[Ver.0.3の画面](https://inata169.github.io/ippo-walking-demo/review/v0.3/)は引き続き利用できます。
 リハビリ記録の原文・氏名・識別番号は含めません。

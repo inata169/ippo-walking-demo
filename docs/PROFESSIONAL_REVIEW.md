@@ -16,9 +16,9 @@
 
 脳卒中後などの歩行について、本人が代表的な動きを見比べ、自分に近い見本を作るための説明用3Dデモです。医学的な評価・診断・訓練処方を目的としていません。
 
-公開版（Ver.0.3）：<https://inata169.github.io/ippo-walking-demo/>
+[公開トップ（v0.8.0 α）](https://inata169.github.io/ippo-walking-demo/) · [旧版（v0.3）](https://inata169.github.io/ippo-walking-demo/review/v0.3/)
 
-確認対象のレビュー版（Ver.0.4.2）：<https://inata169.github.io/ippo-walking-demo/review/v0.4/>
+[以前のレビュー版（v0.4.2）](https://inata169.github.io/ippo-walking-demo/review/v0.4/)
 
 ## v0.6.3 で確認をお願いしたい点
 
