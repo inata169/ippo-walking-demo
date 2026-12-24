@@ -1,11 +1,8 @@
-import { samplePose } from './gait.js';
-import { samplePose as sampleLegacy } from '../v0.6/gait.js';
 import { RESEARCH } from './research.js';
+import { researchCycle } from './research-cycle.js';
+import { legName, sideLabels } from './sides.js';
 
-const degrees = (angle) => (angle * 180) / Math.PI;
 const label = (value) => value.toFixed(1) + '°';
-const sample = (pose, config) =>
-  Array.from({ length: 201 }, (_, i) => degrees(pose(config, i / 200)[config.side].kneeAngle));
 
 // These lines use each leg's own initial contact as the origin.
 function valueAt(values, f) {
@@ -19,15 +16,15 @@ export function setupResearch(container, onSeek) {
   container.innerHTML = `
     <div class="ipr">
       <div class="ipr-head">
-        <strong><span data-r="side"></span>膝の曲がり方</strong>
-        <label>公開データ
+        <strong data-r="side"></strong>
+        <label>比較する脚
           <select data-r="group">
-            <option value="paretic">Pside</option>
-            <option value="nonparetic">Nside</option>
+            <option value="paretic">麻痺側（Pside）</option>
+            <option value="nonparetic">非麻痺側（Nside）</option>
           </select>
         </label>
       </div>
-      <p>脳卒中後50人の膝屈曲角です。紺の線は各時点の中央値、帯は中央の50%が入る範囲です。PsideとNsideは公開表の列名です。どちらが麻痺側かは確認できていません。</p>
+      <p>脳卒中後50人の膝屈曲角です。紺の線は各時点の中央値、帯は中央の50%が入る範囲です。公開表の分類に合わせ、3Dの選択脚を麻痺側、反対脚を非麻痺側として比べます。</p>
       <div class="ipr-chart">
         <div data-r="grid" aria-hidden="true"></div>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -43,7 +40,7 @@ export function setupResearch(container, onSeek) {
           <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
         </div>
       </div>
-      <p class="ipr-caption">同じ脚の接地から次の接地まで${seekable ? '。グラフを押すと、その時点に移動します。' : ''}</p>
+      <p class="ipr-caption"><span data-r="origin"></span>${seekable ? 'グラフを押すと、その時点に移動します。' : ''}</p>
       <table aria-label="膝屈曲角の比較">
         <thead><tr><th scope="col">比べる曲線</th><th scope="col" data-r="position">現在</th><th scope="col">曲線の最大</th></tr></thead>
         <tbody>
@@ -70,9 +67,10 @@ export function setupResearch(container, onSeek) {
   );
   const details = container.closest('details');
   const legacy = {};
-  let last,
+  let cycle,
     config,
-    position = 0,
+    modelPosition = 0,
+    atEnd = false,
     top,
     bottom;
   const curves = {};
@@ -82,14 +80,16 @@ export function setupResearch(container, onSeek) {
   const reference = () => RESEARCH[el.group.value].knee;
 
   function draw() {
-    const { side } = config;
-    if (last !== config) {
-      legacy[side] ??= sample(sampleLegacy, { side, level: 0 });
-      curves.old = legacy[side];
-      curves.now = sample(samplePose, config);
-      last = config;
-    }
-    el.side.textContent = side === 'left' ? '左' : '右';
+    const group = el.group.value;
+    cycle = researchCycle(config, group);
+    const key = config.side + group;
+    legacy[key] ??= cycle.legacy();
+    curves.old = legacy[key];
+    curves.now = cycle.current();
+    const name = group === 'paretic' ? sideLabels.P : sideLabels.N;
+    el.side.textContent = name + 'の膝（モデルの' + legName(cycle.leg) + '）';
+    el.origin.textContent = 'グラフの0%は' + name + 'の接地（3Dの' +
+      Math.round(cycle.start * 100) + '%）、100%は同じ脚の次の接地です。';
     const data = reference();
     curves.reported = data.median;
     top = Math.ceil(Math.max(80, ...curves.now, ...curves.old, ...data.q3) / 20) * 20;
@@ -107,12 +107,13 @@ export function setupResearch(container, onSeek) {
       el[key].setAttribute('d', 'M' + points(values).join(' L'));
       el[key + 'Peak'].textContent = label(Math.max(...values));
     }
-    el.range.textContent = `公開表の各人の最大角度を集計した中央値は${label(data.max.median)}です。最大になる時期が人によって違うため、上の中央値の曲線の最大とは異なります。`;
+    el.range.textContent = `公開表で各人の${name}の最大角度を集計した中央値は${label(data.max.median)}です。最大になる時期が人によって違うため、上の中央値の曲線の最大とは異なります。`;
   }
 
   function render(force = false) {
     if (!config || (details && !details.open)) return;
-    if (force || last !== config) draw();
+    if (force || !cycle) draw();
+    const position = atEnd ? 1 : cycle.toChart(modelPosition);
     const percent = (position * 100).toFixed(1);
     el.seek.value = percent;
     el.seek.setAttribute('aria-valuetext', percent + '%');
@@ -122,15 +123,27 @@ export function setupResearch(container, onSeek) {
     for (const key in curves) el[key + 'Value'].textContent = label(valueAt(curves[key], position));
   }
 
-  if (seekable) el.seek.addEventListener('input', () => onSeek(el.seek.valueAsNumber / 100));
-  el.group.addEventListener('change', () => render(true));
+  if (seekable) el.seek.addEventListener('input', () => {
+    if (!cycle) return;
+    const f = el.seek.valueAsNumber / 100;
+    atEnd = f === 1;
+    modelPosition = cycle.toModel(f);
+    onSeek(modelPosition);
+    render();
+  });
+  el.group.addEventListener('change', () => {
+    atEnd = false;
+    render(true);
+  });
   details?.addEventListener('toggle', () => render(true));
   return {
     update(next, fraction) {
       const f = Math.max(0, Math.min(1, fraction));
-      if (config === next && f === position) return;
+      if (config === next && f === modelPosition) return;
+      if (config !== next) cycle = null;
+      atEnd = false;
       config = next;
-      position = f;
+      modelPosition = f;
       render();
     },
   };

@@ -314,6 +314,38 @@ input[type='range'] {
 #adjust {
   padding: 22px;
 }
+.side-key {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.side-key span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.side-key span::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  background: #536e8a;
+  border-radius: 50%;
+}
+.side-key [data-limb='P']::before {
+  background: #fb681c;
+}
+#modelSides {
+  background: #eaf2f7;
+  padding: 6px 0 9px;
+}
+#moments > .between {
+  flex-wrap: wrap;
+}
 .side {
   gap: 0;
 }
@@ -368,7 +400,7 @@ input[type='range'] {
 .param {
   display: grid;
   align-items: center;
-  grid-template-columns: 8.5em 1fr 44px;
+  grid-template-columns: 10em 1fr 44px;
   gap: 10px;
   font-weight: 600;
   font-size: 14px;
@@ -568,6 +600,10 @@ dialog canvas {
   }
 }
 @media (max-width: 600px) {
+  .side-key {
+    gap: 4px 10px;
+    font-size: 12px;
+  }
   .wrap {
     width: 95%;
   }
@@ -679,7 +715,7 @@ dialog canvas {
     height: 33px;
   }
   .param {
-    grid-template-columns: 8em 1fr 38px;
+    grid-template-columns: 10em 1fr 38px;
     font-size: 13px;
     gap: 7px;
   }

@@ -3,6 +3,7 @@
 import { samplePose } from './gait.js';
 import { sole } from './foot.js';
 import { degrees } from './metrics.js';
+import { otherLeg, sideLabels } from './sides.js';
 
 const sides = ['right', 'left'];
 const average = (a) => a.reduce((sum, v) => sum + v, 0) / a.length;
@@ -36,7 +37,7 @@ export function measuredProfile(walk) {
 export function modelProfile(c) {
   if (profiles.has(c)) return profiles.get(c);
   const d = c.detail, duration = 120 / d.cadence;
-  const legs = [c.side, c.side === 'right' ? 'left' : 'right'];
+  const legs = [c.side, otherLeg(c.side)];
   const knees = [[], []], ankles = [[], []], peaks = [-Infinity, -Infinity];
   for (let i = 0; i <= 1000; i++) {
     const pose = samplePose(c, i / 1000);
@@ -69,10 +70,10 @@ export const measures = {
   speed: ['歩行速度', 'm/s', 2, (p) => p.speed],
   support: ['両脚支持率', '%', 1, (p) => p.support],
   seconds: ['両脚支持時間', '秒', 2, (p) => p.seconds],
-  pKnee: ['最大膝屈曲 P', '°', 1, (p) => p.peaks[0]],
-  nKnee: ['最大膝屈曲 N', '°', 1, (p) => p.peaks[1]],
+  pKnee: [sideLabels.P + 'の最大膝屈曲', '°', 1, (p) => p.peaks[0]],
+  nKnee: [sideLabels.N + 'の最大膝屈曲', '°', 1, (p) => p.peaks[1]],
   duration: ['1周期の時間', '秒', 2, (p) => p.duration],
-  contact: ['N接地時期', '%', 1, (p) => p.events[1]],
+  contact: [sideLabels.N + 'の接地時期', '%', 1, (p) => p.events[1]],
 };
 
 export function sortWalks(walks, current, key = 'near', descending = false) {

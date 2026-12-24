@@ -3,13 +3,13 @@ import { decodeSettings } from '../v0.6/settings.js';
 export const fields = [
   ...DETAIL_FIELDS.filter((f) => f.id !== 'reducedSupport'),
   ...[
-    ['vaulting', '反対脚の伸び上がり', 0, 100, 0, ''],
+    ['vaulting', '非麻痺側の伸び上がり', 0, 100, 0, ''],
     ['footYaw', '足先の向き（＋は外）', -25, 30, 0, '°'],
     ['hipTurn', '膝の向き（＋は外）', -20, 25, 0, '°'],
     ['contactPitch', '接地時の足先（＋は下向き）', -16, 20, -9, '°'],
-    ['otherOff', '反対側の離地', 4, 24, 12, '%'],
-    ['otherContact', '反対側の接地', 34, 62, 50, '%'],
-    ['toeOff', '選択側の離地', 44, 82, 62, '%'],
+    ['otherOff', '非麻痺側の離地', 4, 24, 12, '%'],
+    ['otherContact', '非麻痺側の接地', 34, 62, 50, '%'],
+    ['toeOff', '麻痺側の離地', 44, 82, 62, '%'],
   ].map(([id, label, min, max, def, unit]) => ({ id, label, min, max, default: def, unit, step: 1 })),
 ];
 export const defaults = Object.fromEntries(fields.map((f) => [f.id, f.default]));
@@ -36,7 +36,7 @@ export const presets = [
   ['反張膝', { kneeHyperextension: 85 }, 'side'],
   ['外側から接地', { contactPitch: 10, footRoll: 70, toeClearance: 40 }, 'feet'],
   ['短い立脚', { otherContact: 39, toeOff: 53 }, 'front'],
-  ['反対脚の伸び上がり', { vaulting: 75 }, 'side'],
+  ['非麻痺側の伸び上がり', { vaulting: 75 }, 'side'],
 ];
 export function encode(c, fraction) {
   return JSON.stringify(

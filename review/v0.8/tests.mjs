@@ -412,6 +412,31 @@ test('avoid IK branch flips with asymmetric support and large steps', () => {
 
 import { exportCycle, moments } from './metrics.js';
 import { RESEARCH } from './research.js';
+import { researchCycle } from './research-cycle.js';
+import { samplePose as sampleLegacy } from '../v0.6/gait.js';
+test('the research chart uses the matching knee and its own contact on either side', () => {
+  for (const side of sides) {
+    const c = config({ otherContact: 39, toeOff: 56, stiffKnee: 75, leftStep: 34, rightStep: 27 }, side);
+    for (const [group, leg, start] of [
+      ['paretic', side, 0],
+      ['nonparetic', side === 'left' ? 'right' : 'left', 0.39],
+    ]) {
+      const cycle = researchCycle(c, group);
+      assert.equal(cycle.leg, leg);
+      near(cycle.start, start);
+      near(cycle.toChart(start), 0);
+      near(cycle.toModel(0), start);
+      near(cycle.toModel(1), start || 1);
+      const data = cycle.current(), old = cycle.legacy();
+      for (let i = 0; i <= 200; i++) {
+        const f = i / 200, model = cycle.toModel(f);
+        if (i < 200) near(cycle.toChart(model), f);
+        near(data[i], samplePose(c, model)[leg].kneeAngle * 180 / Math.PI);
+        near(old[i], sampleLegacy({ side, level: 0 }, f + (start ? 0.5 : 0))[leg].kneeAngle * 180 / Math.PI);
+      }
+    }
+  }
+});
 test('the baseline clears the floor through swing and toe drop responds to pelvic elevation', () => {
   for (let i = 1; i < 100; i++) {
     assert.ok(samplePose(config(), 0.62 + (0.38 * i) / 100).right.soleClearance > 0);

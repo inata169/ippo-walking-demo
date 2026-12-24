@@ -8,6 +8,7 @@ import { setupResearch } from './research-view.js';
 import { setupVideo } from './video.js';
 import { setupFiles } from './files.js';
 import { degrees, moments } from './metrics.js';
+import { showSideKey, sideLabels } from './sides.js';
 
 let c = config(),
   cycles = 0.96,
@@ -159,7 +160,7 @@ const primary = {
   toeClearance: 'つま先の下がり',
   stiffKnee: '膝の曲げにくさ',
   hipHiking: '骨盤の持ち上げ',
-  vaulting: '反対脚の伸び上がり',
+  vaulting: '非麻痺側の伸び上がり',
   circumduction: '分回し',
 };
 const names = { kneeHyperextension: '膝の反り返り', trunkLean: '上体の横傾き' };
@@ -231,6 +232,7 @@ function load(next, f, preset) {
   if (changedSide && movieSide.value === 'selected') video.reset();
   c = next;
   seek(f);
+  if (changedSide || !$('modelSides').childElementCount) showSideKey($('modelSides'), c.side);
   $('videoSelection').textContent = c.side === 'right' ? '選択脚（右）' : '選択脚（左）';
   phaseList = stages(c);
   marks = moments(c);
@@ -265,9 +267,9 @@ function load(next, f, preset) {
   $('stance').textContent = '立脚 ' + d.toeOff + '%';
 
   $('timing').textContent =
-    '選択脚の立脚 ' +
+    '麻痺側の立脚 ' +
     d.toeOff +
-    '%　反対脚の立脚 ' +
+    '%　非麻痺側の立脚 ' +
     (100 - d.otherContact + d.otherOff) +
     '%　歩行速度 ' +
     ((d.leftStep + d.rightStep) * d.cadence * 0.0003).toFixed(2) +
@@ -318,18 +320,20 @@ function draw(now) {
             $('overlay').value +
             '　膝 ' +
             signed(degrees(l.kneeAngle - ref.kneeAngle)) +
-            '°　反対脚のかかと ' +
+            '°　非麻痺側のかかと ' +
             signed(1000 * heelDiff) +
             ' mm　骨盤中央高 ' +
             signed(1000 * (p.hip.y - baseline.hip.y)) +
-            ' mm　選択脚のつま先 ' +
+            ' mm　麻痺側のつま先 ' +
             signed(1000 * (l.toeHeight - ref.toeHeight)) +
             ' mm';
     }
     measure('ankle', degrees(l.dorsiflex), '°');
     measure('edge', Math.max(0, l.soleClearance) * 1000, 'mm');
     measure('pelvis', degrees(p.pelvicRoll), '°');
-    $('support').textContent = p.support.label;
+    $('support').textContent = p.left.contact && p.right.contact
+      ? p.support.label
+      : sideLabels[l.contact ? 'P' : 'N'] + 'の' + p.support.label;
     $('motionNote').textContent =
       (c.side === 'right' ? '右' : '左') +
       '脚の' +
@@ -340,7 +344,7 @@ function draw(now) {
     $('limits').textContent =
       '補正前の靴底最低高 ' +
       (l.rawClearance * 1000).toFixed(1) +
-      ' mm　選択側の足首引き上げ ' +
+      ' mm　麻痺側の足首引き上げ ' +
       (l.correction * 1000).toFixed(1) +
       ' mm　骨盤引き下げ ' +
       (p.pelvisCorrection * 1000).toFixed(1) +
